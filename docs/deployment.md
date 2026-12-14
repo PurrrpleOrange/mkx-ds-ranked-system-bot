@@ -25,11 +25,14 @@ VPS
 DB_URL=jdbc:postgresql://postgres:5432/mkx_ranked
 DB_PASSWORD=replace-with-a-strong-password
 DISCORD_TOKEN=replace-with-the-production-bot-token
+DISCORD_LEADERBOARD_CHANNEL_ID=replace-with-the-text-channel-id
 ```
 
 Compose жёстко задаёт `DB_USERNAME=mkx`; PostgreSQL создаётся с базой `mkx_ranked` и тем же пользователем. `DB_URL` должен использовать service name `postgres` и внутренний порт `5432`, а не host-порт `5433`.
 
 Храните `.env` только на сервере с ограниченными правами. Он исключён из Git и Docker build context. Не помещайте token или пароль в Dockerfile, compose-файл, логи или документацию.
+
+Для автоматической публикации укажите числовой ID канала `#ranked` в категории `ranked`. Боту нужны права просмотра канала, отправки сообщений и чтения истории. При пустом `DISCORD_LEADERBOARD_CHANNEL_ID` автоматическая публикация выключена.
 
 ## Первый запуск
 
