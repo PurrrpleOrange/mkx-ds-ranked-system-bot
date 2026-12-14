@@ -16,6 +16,7 @@ import com.mkx.ranked.model.dto.RegistrationResultDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.dto.SeasonPlayerHistoryDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
+import com.mkx.ranked.repository.LeaderboardPublicationRepository;
 import com.mkx.ranked.repository.MatchRepository;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
@@ -28,6 +29,8 @@ import com.mkx.ranked.service.SeasonService;
 import com.mkx.ranked.service.PlayerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
@@ -68,6 +71,82 @@ class ServicePostgreSqlIntegrationTest extends PostgreSqlIntegrationTestSupport 
 
     @Autowired
     PlayerService playerService;
+
+    @Autowired
+    LeaderboardPublicationRepository publications;
+
+    @Autowired
+    PlatformTransactionManager transactions;
+
+    @Test
+    void activationPersistsTheAnnouncementUntilItHasBeenSent() {
+        SeasonDto draft = seasonService.createNewSeason("First", null);
+        assertTrue(publications.findPending(false).isEmpty());
+
+        SeasonDto active = seasonService.activateSeasonByNumber(draft.seasonNumber(), 789L);
+        var toAnnounce = publications.findPending(false).get(0);
+        assertEquals(active.id(), toAnnounce.seasonId());
+        assertEquals(789L, toAnnounce.announcementChannelId());
+
+        publications.beginAnnouncement(active.id(), 456L);
+        seasonService.updateActiveSeasonInfo(draft.seasonNumber(), "Renamed", null);
+        var revised = publications.findPending(false).get(0);
+        assertEquals(789L, revised.announcementChannelId());
+        assertEquals(456L, revised.announcementSearchAfterMessageId());
+        assertEquals(toAnnounce.revision() + 1, revised.revision());
+
+        publications.markAnnounced(active.id());
+        assertTrue(publications.findPending(false).isEmpty());
+        assertNull(publications.findPending(true).get(0).announcementChannelId());
+    }
+
+    @Test
+    void publicationTracksOnlyCommittedSeasonAndMatchChanges() {
+        SeasonDto draft = seasonService.createNewSeason("First", null);
+        assertTrue(publications.findPending(true).isEmpty());
+
+        SeasonDto season = seasonService.activateSeason(draft.id());
+        var initial = publications.findPending(true).get(0);
+        assertEquals(season.id(), initial.seasonId());
+        publications.setChannel(season.id(), 123L);
+        publications.beginSend(season.id(), 0, 0L, "nonce");
+        publications.finishSend(season.id(), 0, 456L);
+        publications.markPublished(initial);
+        register(11L, "First");
+        register(22L, "Second");
+        assertTrue(publications.findPending(true).isEmpty());
+
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            matchService.confirmReportedMatch(11L, 22L, 5, 2);
+            status.setRollbackOnly();
+        });
+        assertTrue(publications.findPending(true).isEmpty());
+        assertTrue(leaderboardService.getSeasonLeaderboard(season.id()).entries().isEmpty());
+
+        MatchResult match = matchService.confirmReportedMatch(11L, 22L, 5, 2);
+        var afterMatch = publications.findPending(true).get(0);
+        assertEquals(456L, publications.findParts(season.id()).get(0).messageId());
+        assertEquals(2, leaderboardService.getSeasonLeaderboard(season.id()).entries().size());
+
+        matchService.revertMatch(match.matchId());
+        publications.markPublished(afterMatch);
+        var afterRevert = publications.findPending(true).get(0);
+        assertEquals(afterMatch.revision() + 1, afterRevert.revision());
+        assertEquals(456L, publications.findParts(season.id()).get(0).messageId());
+        assertTrue(leaderboardService.getSeasonLeaderboard(season.id()).entries().isEmpty());
+
+        seasonService.finishActiveSeason();
+        var finished = publications.findPending(true).get(0);
+        assertEquals(456L, publications.findParts(season.id()).get(0).messageId());
+        assertEquals(SeasonStatus.FINISHED, leaderboardService.getSeasonLeaderboard(season.id()).season().status());
+        publications.markPublished(finished);
+
+        SeasonDto next = createAndActivateSeason("Second");
+        var nextPublication = publications.findPending(true).get(0);
+        assertEquals(1, publications.findPending(true).size());
+        assertEquals(next.id(), nextPublication.seasonId());
+        assertTrue(publications.findParts(next.id()).isEmpty());
+    }
 
     @Test
     void restoredPlayerReturnsToLeaderboardWithSavedProgressAndCanPlayAgain() {

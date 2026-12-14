@@ -19,6 +19,7 @@
 | `DB_USERNAME` | `mkx` |
 | `DB_PASSWORD` | локальный пароль из `.env` |
 | `DISCORD_TOKEN` | token тестового Discord-бота |
+| `DISCORD_LEADERBOARD_CHANNEL_ID` | ID тестового текстового канала для автоматической публикации, можно оставить пустым |
 
 ## Запуск PostgreSQL
 

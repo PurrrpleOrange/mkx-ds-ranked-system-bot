@@ -1,10 +1,12 @@
 package com.mkx.ranked.integration;
 
 import jakarta.persistence.EntityManagerFactory;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import javax.sql.DataSource;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,7 +25,7 @@ class PostgreSqlSchemaIntegrationTest extends PostgreSqlIntegrationTestSupport {
                 String.class
         );
 
-        assertEquals(List.of("1", "2", "3", "4"), versions);
+        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7"), versions);
         assertTrue(entityManagerFactory.isOpen());
         assertEquals(1L, jdbcTemplate.queryForObject("SELECT nextval('season_number_seq')", Long.class));
         assertEquals(
@@ -38,6 +40,39 @@ class PostgreSqlSchemaIntegrationTest extends PostgreSqlIntegrationTestSupport {
                         String.class
                 )
         );
+    }
+
+    @Autowired
+    DataSource dataSource;
+
+    @Test
+    void migrationPreservesLegacyMessageAndQueuesItForTextPublication() {
+        var baseline = Flyway.configure().dataSource(dataSource).schemas("legacy_leaderboard").target("5").load();
+        baseline.migrate();
+        jdbcTemplate.update("""
+                INSERT INTO legacy_leaderboard.seasons (id, season_number, name, status)
+                VALUES (1, 1, 'Finished', 'FINISHED'), (2, 2, 'Active', 'ACTIVE')
+                """);
+        jdbcTemplate.update("""
+                INSERT INTO legacy_leaderboard.season_leaderboard_publications
+                    (season_id, channel_id, message_id, search_after_message_id, send_nonce, published_revision)
+                VALUES (1, 123, 456, NULL, NULL, 1), (2, 123, NULL, 500, 'pending', 0)
+                """);
+
+        Flyway.configure().dataSource(dataSource).schemas("legacy_leaderboard").load().migrate();
+
+        assertEquals(456L, jdbcTemplate.queryForObject("""
+                SELECT message_id FROM legacy_leaderboard.season_leaderboard_messages
+                WHERE season_id = 1 AND part_index = 0
+                """, Long.class));
+        assertEquals("pending", jdbcTemplate.queryForObject("""
+                SELECT send_nonce FROM legacy_leaderboard.season_leaderboard_messages
+                WHERE season_id = 2 AND part_index = 0 AND search_after_message_id = 500
+                """, String.class));
+        assertEquals(List.of(1L, 2L), jdbcTemplate.queryForList("""
+                SELECT season_id FROM legacy_leaderboard.season_leaderboard_publications
+                WHERE requested_revision > published_revision ORDER BY season_id
+                """, Long.class));
     }
 
     @Test

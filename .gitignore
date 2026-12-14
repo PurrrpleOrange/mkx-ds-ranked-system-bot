@@ -9,6 +9,8 @@ target/
 .idea/jarRepositories.xml
 .idea/compiler.xml
 .idea/libraries/
+/.idea/dataSources.xml
+/.idea/db-forest-config.xml
 *.iws
 *.iml
 *.ipr
@@ -46,3 +48,4 @@ application-local.properties
 
 *.backup
 *.backup.gz
+*.dump

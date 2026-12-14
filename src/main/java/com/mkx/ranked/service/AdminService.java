@@ -39,8 +39,8 @@ public class AdminService {
         return seasonService.createNewSeason(seasonNumber, name, plannedEndDate);
     }
 
-    public SeasonDto activateSeason(int seasonNumber) {
-        return seasonService.activateSeasonByNumber(seasonNumber);
+    public SeasonDto activateSeason(int seasonNumber, long announcementChannelId) {
+        return seasonService.activateSeasonByNumber(seasonNumber, announcementChannelId);
     }
 
     public SeasonDto finishActiveSeason() {

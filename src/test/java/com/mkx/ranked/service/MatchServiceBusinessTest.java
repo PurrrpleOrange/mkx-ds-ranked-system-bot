@@ -48,7 +48,7 @@ class MatchServiceBusinessTest {
         seasonPlayerRepository = mock(SeasonPlayerRepository.class);
         matchRepository = mock(MatchRepository.class);
         seasonService = mock(SeasonService.class);
-        service = new MatchService(playerRepository, seasonPlayerRepository, matchRepository, seasonService);
+        service = new MatchService(playerRepository, seasonPlayerRepository, matchRepository, seasonService, mock(LeaderboardUpdateRequests.class));
 
         activeSeason = season(10L, SeasonStatus.ACTIVE);
         winnerPlayer = player(1L, 11L, "winner-discord");

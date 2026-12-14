@@ -42,7 +42,8 @@ class MatchServiceTest {
                 playerRepository,
                 seasonPlayerRepository,
                 matchRepository,
-                seasonService
+                seasonService,
+                mock(LeaderboardUpdateRequests.class)
         );
 
         PlayerEntity winnerPlayer = player(1L, 11L, "Winner");
@@ -96,7 +97,8 @@ class MatchServiceTest {
                 playerRepository,
                 seasonPlayerRepository,
                 matchRepository,
-                seasonService
+                seasonService,
+                mock(LeaderboardUpdateRequests.class)
         );
 
         SeasonEntity season = mock(SeasonEntity.class);
@@ -125,7 +127,8 @@ class MatchServiceTest {
                 playerRepository,
                 seasonPlayerRepository,
                 matchRepository,
-                seasonService
+                seasonService,
+                mock(LeaderboardUpdateRequests.class)
         );
 
         PlayerEntity winnerPlayer = player(1L, 11L, "Winner Discord");
@@ -177,7 +180,8 @@ class MatchServiceTest {
                 playerRepository,
                 seasonPlayerRepository,
                 matchRepository,
-                seasonService
+                seasonService,
+                mock(LeaderboardUpdateRequests.class)
         );
 
         PlayerEntity player = player(1L, 11L, "Discord Player");

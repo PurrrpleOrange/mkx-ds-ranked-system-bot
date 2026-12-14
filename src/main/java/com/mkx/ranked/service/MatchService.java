@@ -37,17 +37,20 @@ public class MatchService {
     private final SeasonPlayerRepository seasonPlayerRepository;
     private final MatchRepository matchRepository;
     private final SeasonService seasonService;
+    private final LeaderboardUpdateRequests leaderboardUpdates;
 
     public MatchService(
             PlayerRepository playerRepository,
             SeasonPlayerRepository seasonPlayerRepository,
             MatchRepository matchRepository,
-            SeasonService seasonService
+            SeasonService seasonService,
+            LeaderboardUpdateRequests leaderboardUpdates
     ) {
         this.playerRepository = playerRepository;
         this.seasonPlayerRepository = seasonPlayerRepository;
         this.matchRepository = matchRepository;
         this.seasonService = seasonService;
+        this.leaderboardUpdates = leaderboardUpdates;
     }
 
     @Transactional(readOnly = true)
@@ -143,6 +146,7 @@ public class MatchService {
         seasonPlayerRepository.save(winner);
         seasonPlayerRepository.save(loser);
         MatchEntity saved = matchRepository.save(match);
+        leaderboardUpdates.request(season.getId());
 
         log.info("MATCH SUCCESS [#{}]: {} {}:{} {}", saved.getId(),
                 winner.getDisplayName(), winnerScore, loserScore, loser.getDisplayName());
@@ -190,6 +194,7 @@ public class MatchService {
         seasonPlayerRepository.save(winner);
         seasonPlayerRepository.save(loser);
         matchRepository.delete(match);
+        leaderboardUpdates.request(activeSeason.getId());
 
         log.info("ADMIN ACTION SUCCESS: reverted match #{}", matchId);
     }

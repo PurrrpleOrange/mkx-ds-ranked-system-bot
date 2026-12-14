@@ -15,3 +15,4 @@ spring:
 
 discord:
   token: ${DISCORD_TOKEN}
+  leaderboard-channel-id: ${DISCORD_LEADERBOARD_CHANNEL_ID:}
