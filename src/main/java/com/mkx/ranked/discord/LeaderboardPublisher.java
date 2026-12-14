@@ -13,7 +13,6 @@ import com.mkx.ranked.service.SeasonService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
-import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.requests.ErrorResponse;
@@ -133,7 +132,7 @@ public class LeaderboardPublisher {
     private void publish(PendingPublication publication) {
         long seasonId = publication.seasonId();
         long targetChannelId = publication.channelId() == null ? channelId : publication.channelId();
-        TextChannel channel = jda.getTextChannelById(targetChannelId);
+        GuildMessageChannel channel = jda.getChannelById(GuildMessageChannel.class, targetChannelId);
         if (channel == null) {
             throw new IllegalStateException("Discord leaderboard channel is unavailable: " + targetChannelId);
         }
@@ -173,7 +172,7 @@ public class LeaderboardPublisher {
         removeParts(channel, seasonId, existing.tailMap(messages.size(), true));
     }
 
-    private void sendPart(TextChannel channel, long seasonId, int index, String message, PublicationPart attempt) {
+    private void sendPart(GuildMessageChannel channel, long seasonId, int index, String message, PublicationPart attempt) {
         String nonce;
         if (attempt == null) {
             // Persist each attempt before sending so a retry can recover a message accepted by Discord.
@@ -192,7 +191,7 @@ public class LeaderboardPublisher {
         publications.finishSend(seasonId, index, messageId);
     }
 
-    private void removeParts(TextChannel channel, long seasonId, NavigableMap<Integer, PublicationPart> parts) {
+    private void removeParts(GuildMessageChannel channel, long seasonId, NavigableMap<Integer, PublicationPart> parts) {
         var iterator = parts.descendingMap().values().iterator();
         while (iterator.hasNext()) {
             PublicationPart part = iterator.next();
@@ -211,7 +210,7 @@ public class LeaderboardPublisher {
         }
     }
 
-    private Long resolveMessageId(TextChannel channel, long seasonId, PublicationPart part) {
+    private Long resolveMessageId(GuildMessageChannel channel, long seasonId, PublicationPart part) {
         if (part.messageId() != null) {
             return part.messageId();
         }
@@ -238,7 +237,7 @@ public class LeaderboardPublisher {
         return index == 0 ? season : season + " · Часть " + (index + 1);
     }
 
-    private boolean editIfPresent(TextChannel channel, long messageId, String message) {
+    private boolean editIfPresent(GuildMessageChannel channel, long messageId, String message) {
         try {
             editMessage(channel, messageId, message);
             return true;
@@ -250,7 +249,7 @@ public class LeaderboardPublisher {
         }
     }
 
-    private void editMessage(TextChannel channel, long messageId, String message) {
+    private void editMessage(GuildMessageChannel channel, long messageId, String message) {
         var data = new MessageEditBuilder()
                 .setContent(message)
                 .setAllowedMentions(List.of())
