@@ -1,13 +1,15 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.player;
 
 import com.mkx.ranked.exception.PlayerNotFoundException;
+import com.mkx.ranked.model.dto.AdminPlayerDto;
+import com.mkx.ranked.model.dto.AdminRegisteredPlayerDto;
 import com.mkx.ranked.model.PlayerEntity;
 import com.mkx.ranked.model.SeasonEntity;
 import com.mkx.ranked.model.SeasonPlayerEntity;
-import com.mkx.ranked.model.dto.AdminPlayerDto;
-import com.mkx.ranked.model.dto.AdminRegisteredPlayerDto;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -27,7 +29,7 @@ class PlayerServiceTest {
         PlayerService service = new PlayerService(
                 playerRepository,
                 mock(SeasonPlayerRepository.class),
-                mock(SeasonService.class),
+                mock(SeasonQueryService.class),
                 mock(LeaderboardUpdateRequests.class)
         );
         when(playerRepository.findByDiscordId(999L)).thenReturn(Optional.empty());
@@ -39,7 +41,7 @@ class PlayerServiceTest {
     void adminPlayerInfoUsesActiveSeasonProfileAndLeaderboardRank() {
         PlayerRepository playerRepository = mock(PlayerRepository.class);
         SeasonPlayerRepository seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = mock(SeasonService.class);
+        SeasonQueryService seasonService = mock(SeasonQueryService.class);
         PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService, mock(LeaderboardUpdateRequests.class));
 
         PlayerEntity player = new PlayerEntity(123L, "discord-name");
@@ -71,7 +73,7 @@ class PlayerServiceTest {
     void registeredPlayerListIncludesParticipantsWithoutGamesInRepositoryOrder() {
         PlayerRepository playerRepository = mock(PlayerRepository.class);
         SeasonPlayerRepository seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = mock(SeasonService.class);
+        SeasonQueryService seasonService = mock(SeasonQueryService.class);
         PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService, mock(LeaderboardUpdateRequests.class));
         SeasonEntity season = new SeasonEntity(9, "Season 9", null);
         PlayerEntity firstPlayer = new PlayerEntity(11L, "first-discord");

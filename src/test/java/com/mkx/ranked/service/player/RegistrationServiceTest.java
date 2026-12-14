@@ -1,21 +1,23 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.player;
 
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.SeasonNotActiveException;
+import com.mkx.ranked.model.dto.RegistrationResultDto;
 import com.mkx.ranked.model.PlayerEntity;
 import com.mkx.ranked.model.SeasonEntity;
 import com.mkx.ranked.model.SeasonPlayerEntity;
-import com.mkx.ranked.model.dto.RegistrationResultDto;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import java.util.Optional;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -31,7 +33,7 @@ class RegistrationServiceTest {
 
     private PlayerRepository playerRepository;
     private SeasonPlayerRepository seasonPlayerRepository;
-    private SeasonService seasonService;
+    private SeasonQueryService seasonService;
     private RegistrationService service;
     private SeasonEntity activeSeason;
 
@@ -39,7 +41,7 @@ class RegistrationServiceTest {
     void setUp() {
         playerRepository = mock(PlayerRepository.class);
         seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        seasonService = mock(SeasonService.class);
+        seasonService = mock(SeasonQueryService.class);
         service = new RegistrationService(playerRepository, seasonPlayerRepository, seasonService, mock(LeaderboardUpdateRequests.class));
 
         activeSeason = mock(SeasonEntity.class);

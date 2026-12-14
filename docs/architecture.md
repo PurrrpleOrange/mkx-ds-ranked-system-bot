@@ -96,12 +96,22 @@ flowchart TB
 
 ## Сервисный слой
 
+Пакеты сервисов разделены по предметным областям:
+
+- `service.match`: `MatchService` (подтверждение и откат), `MatchQueryService` (preview, история, сведения), `MatchValidator` и `EloCalculator`.
+- `service.season`: `SeasonService` (lifecycle), `SeasonQueryService` (поиск сезона, включая чтение с блокировкой), `SeasonHistoryService`, `SeasonMapper`.
+- `service.player`: профиль, участие и регистрация.
+- `service.leaderboard`: чтение рейтинга и запросы на обновление публикации.
+- `service.admin`: фасад над сервисами по предметным областям.
+
+Границы транзакций записи остаются в сервисах изменения данных. Методы чтения используют read-only транзакции; получение shared/read-lock активного сезона выполняется в обычной транзакции и входит в ту же бизнес-операцию.
+
 - `RegistrationService` создаёт или повторно использует постоянного игрока и регистрирует его в активном сезоне; также меняет сезонный display name.
 - `PlayerService` формирует пользовательский и административный профиль, вычисляет текущее место и перечисляет всех участников активного сезона.
-- `MatchService` валидирует FT5, формирует preview, записывает подтверждённый матч, выдаёт историю и выполняет арифметический rollback.
+- `MatchService` записывает подтверждённый матч и выполняет арифметический rollback; `MatchQueryService` формирует preview, выдаёт историю и информацию о матчах. `MatchValidator` проверяет инварианты FT5 и rollback.
 - `EloCalculator` — чистая статическая Java-функция без Spring-зависимостей.
 - `LeaderboardService` строит текущую или финальную таблицу и присваивает tier по месту.
-- `SeasonService` управляет lifecycle и сохраняет `finalRank` при завершении.
+- `SeasonService` управляет lifecycle и сохраняет `finalRank` при завершении; `SeasonQueryService` отвечает за поиск и чтение сезонов.
 - `SeasonHistoryService` читает только завершённые сезоны и их снимки.
 - `AdminService` — тонкий фасад над сервисами для административного Discord-слоя.
 

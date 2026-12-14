@@ -1,19 +1,20 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.season;
 
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.SeasonNotFoundException;
-import com.mkx.ranked.model.PlayerEntity;
-import com.mkx.ranked.model.SeasonEntity;
-import com.mkx.ranked.model.SeasonPlayerEntity;
-import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.AdminSeasonStatisticsDto;
+import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.dto.SeasonPlayerHistoryDto;
 import com.mkx.ranked.model.enums.RankTier;
 import com.mkx.ranked.model.enums.SeasonStatus;
+import com.mkx.ranked.model.PlayerEntity;
+import com.mkx.ranked.model.SeasonEntity;
+import com.mkx.ranked.model.SeasonPlayerEntity;
+import com.mkx.ranked.repository.MatchRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
 import com.mkx.ranked.repository.SeasonRepository;
-import com.mkx.ranked.repository.MatchRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,20 +29,17 @@ public class SeasonHistoryService {
 
     private final SeasonRepository seasonRepository;
     private final SeasonPlayerRepository seasonPlayerRepository;
-    private final SeasonService seasonService;
     private final LeaderboardService leaderboardService;
     private final MatchRepository matchRepository;
 
     public SeasonHistoryService(
             SeasonRepository seasonRepository,
             SeasonPlayerRepository seasonPlayerRepository,
-            SeasonService seasonService,
             LeaderboardService leaderboardService,
             MatchRepository matchRepository
     ) {
         this.seasonRepository = seasonRepository;
         this.seasonPlayerRepository = seasonPlayerRepository;
-        this.seasonService = seasonService;
         this.leaderboardService = leaderboardService;
         this.matchRepository = matchRepository;
     }
@@ -50,13 +48,13 @@ public class SeasonHistoryService {
     public List<SeasonDto> getFinishedSeasons() {
         return seasonRepository.findAllByStatusOrderByEndDateDescSeasonNumberDesc(SeasonStatus.FINISHED)
                 .stream()
-                .map(seasonService::toDto)
+                .map(SeasonMapper::toDto)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public SeasonDto getFinishedSeason(long seasonId) {
-        return seasonService.toDto(getFinishedSeasonEntity(seasonId));
+        return SeasonMapper.toDto(getFinishedSeasonEntity(seasonId));
     }
 
     @Transactional(readOnly = true)
@@ -64,7 +62,7 @@ public class SeasonHistoryService {
         SeasonEntity season = seasonRepository.findBySeasonNumber(seasonNumber)
                 .orElseThrow(() -> new SeasonNotFoundException(seasonNumber));
         validateFinished(season);
-        return seasonService.toDto(season);
+        return SeasonMapper.toDto(season);
     }
 
     @Transactional(readOnly = true)
@@ -116,7 +114,7 @@ public class SeasonHistoryService {
                         .orElse(0));
 
         return new AdminSeasonStatisticsDto(
-                seasonService.toDto(season),
+                SeasonMapper.toDto(season),
                 seasonPlayerRepository.countBySeason(season),
                 matchRepository.countBySeason(season),
                 averageRating,

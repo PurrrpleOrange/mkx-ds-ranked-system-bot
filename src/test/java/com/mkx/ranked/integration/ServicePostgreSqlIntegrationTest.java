@@ -3,12 +3,8 @@ package com.mkx.ranked.integration;
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.InvalidMatchException;
 import com.mkx.ranked.exception.MatchNotFoundException;
-import com.mkx.ranked.exception.SeasonNotActiveException;
 import com.mkx.ranked.exception.PlayerRemovedFromSeasonException;
-import com.mkx.ranked.model.MatchEntity;
-import com.mkx.ranked.model.PlayerEntity;
-import com.mkx.ranked.model.SeasonEntity;
-import com.mkx.ranked.model.SeasonPlayerEntity;
+import com.mkx.ranked.exception.SeasonNotActiveException;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.MatchResult;
 import com.mkx.ranked.model.dto.PageDto;
@@ -16,17 +12,22 @@ import com.mkx.ranked.model.dto.RegistrationResultDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.dto.SeasonPlayerHistoryDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
+import com.mkx.ranked.model.MatchEntity;
+import com.mkx.ranked.model.PlayerEntity;
+import com.mkx.ranked.model.SeasonEntity;
+import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.repository.LeaderboardPublicationRepository;
 import com.mkx.ranked.repository.MatchRepository;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
 import com.mkx.ranked.repository.SeasonRepository;
-import com.mkx.ranked.service.LeaderboardService;
-import com.mkx.ranked.service.MatchService;
-import com.mkx.ranked.service.RegistrationService;
-import com.mkx.ranked.service.SeasonHistoryService;
-import com.mkx.ranked.service.SeasonService;
-import com.mkx.ranked.service.PlayerService;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
+import com.mkx.ranked.service.match.MatchQueryService;
+import com.mkx.ranked.service.match.MatchService;
+import com.mkx.ranked.service.player.PlayerService;
+import com.mkx.ranked.service.player.RegistrationService;
+import com.mkx.ranked.service.season.SeasonHistoryService;
+import com.mkx.ranked.service.season.SeasonService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -50,6 +51,9 @@ class ServicePostgreSqlIntegrationTest extends PostgreSqlIntegrationTestSupport 
 
     @Autowired
     MatchService matchService;
+
+    @Autowired
+    MatchQueryService matchQueries;
 
     @Autowired
     LeaderboardService leaderboardService;
@@ -155,8 +159,8 @@ class ServicePostgreSqlIntegrationTest extends PostgreSqlIntegrationTestSupport 
         register(22L, "Opponent");
         matchService.processMatchResult(11L, 22L, 5, 2);
         var standings = leaderboardService.getFullLeaderboardForActiveSeason();
-        var ownHistory = matchService.getFullMatchHistory(11L);
-        var opponentHistory = matchService.getFullMatchHistory(22L);
+        var ownHistory = matchQueries.getFullMatchHistory(11L);
+        var opponentHistory = matchQueries.getFullMatchHistory(22L);
         var profile = playerService.getProfile(11L);
         var opponentProfile = playerService.getProfile(22L);
         playerService.removeFromSeason(season.id(), 11L, 999L);
@@ -166,13 +170,13 @@ class ServicePostgreSqlIntegrationTest extends PostgreSqlIntegrationTestSupport 
         assertEquals(profile, playerService.getProfile(11L));
         assertEquals(opponentProfile, playerService.getProfile(22L));
         assertEquals(standings, leaderboardService.getFullLeaderboardForActiveSeason());
-        assertEquals(ownHistory, matchService.getFullMatchHistory(11L));
-        assertEquals(opponentHistory, matchService.getFullMatchHistory(22L));
+        assertEquals(ownHistory, matchQueries.getFullMatchHistory(11L));
+        assertEquals(opponentHistory, matchQueries.getFullMatchHistory(22L));
         assertEquals(2, playerService.getAllRegisteredPlayersForActiveSeason().size());
         assertEquals(1, matchRepository.count());
         assertThrows(BusinessException.class, () -> playerService.restoreToSeason(season.id(), 11L));
         registrationService.updateCurrentSeasonDisplayName(11L, "Back again");
-        matchService.prepareMatchReport(22L, 11L, 5, 3);
+        matchQueries.prepareMatchReport(22L, 11L, 5, 3);
         matchService.confirmReportedMatch(22L, 11L, 5, 3);
         assertEquals(2, matchRepository.count());
         assertEquals(2, playerService.getProfile(11L).gamesPlayed());
@@ -188,9 +192,9 @@ class ServicePostgreSqlIntegrationTest extends PostgreSqlIntegrationTestSupport 
         register(33L, "Opponent two");
         MatchResult win = matchService.processMatchResult(11L, 22L, 5, 2);
         matchService.processMatchResult(33L, 11L, 5, 3);
-        var ownHistory = matchService.getFullMatchHistory(11L);
-        var firstHistory = matchService.getFullMatchHistory(22L);
-        var secondHistory = matchService.getFullMatchHistory(33L);
+        var ownHistory = matchQueries.getFullMatchHistory(11L);
+        var firstHistory = matchQueries.getFullMatchHistory(22L);
+        var secondHistory = matchQueries.getFullMatchHistory(33L);
         int firstRating = participation(season.id(), 22L).getRating();
         int secondRating = participation(season.id(), 33L).getRating();
         int removedRating = participation(season.id(), 11L).getRating();
@@ -198,9 +202,9 @@ class ServicePostgreSqlIntegrationTest extends PostgreSqlIntegrationTestSupport 
         playerService.removeFromSeason(season.id(), 11L, 999L);
 
         assertEquals(2, matchRepository.count());
-        assertEquals(ownHistory, matchService.getFullMatchHistory(11L));
-        assertEquals(firstHistory, matchService.getFullMatchHistory(22L));
-        assertEquals(secondHistory, matchService.getFullMatchHistory(33L));
+        assertEquals(ownHistory, matchQueries.getFullMatchHistory(11L));
+        assertEquals(firstHistory, matchQueries.getFullMatchHistory(22L));
+        assertEquals(secondHistory, matchQueries.getFullMatchHistory(33L));
         assertEquals(firstRating, participation(season.id(), 22L).getRating());
         assertEquals(secondRating, participation(season.id(), 33L).getRating());
         assertEquals(1, participation(season.id(), 22L).getGamesPlayed());

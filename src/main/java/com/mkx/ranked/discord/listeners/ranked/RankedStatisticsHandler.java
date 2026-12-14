@@ -3,8 +3,8 @@ package com.mkx.ranked.discord.listeners.ranked;
 import com.mkx.ranked.discord.formatter.ranked.RankedMessageFormatter;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.MatchHistoryEntryDto;
-import com.mkx.ranked.service.LeaderboardService;
-import com.mkx.ranked.service.MatchService;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
+import com.mkx.ranked.service.match.MatchQueryService;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
@@ -13,20 +13,22 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.springframework.stereotype.Component;
+
 import java.util.List;
+
 import static com.mkx.ranked.discord.listeners.common.InteractionReplies.replyMessageChunks;
 
 @Component
 class RankedStatisticsHandler {
 
     private final LeaderboardService leaderboardService;
-    private final MatchService matchService;
+    private final MatchQueryService matchQueries;
     private final RankedMessageFormatter formatter;
 
-    RankedStatisticsHandler(LeaderboardService leaderboardService, MatchService matchService,
+    RankedStatisticsHandler(LeaderboardService leaderboardService, MatchQueryService matchQueries,
                             RankedMessageFormatter formatter) {
         this.leaderboardService = leaderboardService;
-        this.matchService = matchService;
+        this.matchQueries = matchQueries;
         this.formatter = formatter;
     }
 
@@ -79,7 +81,7 @@ class RankedStatisticsHandler {
     }
 
     private void showMatchHistory(IReplyCallback event, long discordId, String emptyMessage) {
-        List<MatchHistoryEntryDto> history = matchService.getFullMatchHistory(discordId);
+        List<MatchHistoryEntryDto> history = matchQueries.getFullMatchHistory(discordId);
         if (history.isEmpty()) {
             event.reply(emptyMessage)
                     .setEphemeral(true)

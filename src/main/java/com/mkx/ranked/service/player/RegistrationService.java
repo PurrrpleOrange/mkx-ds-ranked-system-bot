@@ -1,21 +1,23 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.player;
 
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.PlayerNotFoundException;
 import com.mkx.ranked.exception.PlayerNotRegisteredException;
+import com.mkx.ranked.model.dto.RegistrationResultDto;
 import com.mkx.ranked.model.PlayerEntity;
 import com.mkx.ranked.model.SeasonEntity;
 import com.mkx.ranked.model.SeasonPlayerEntity;
-import com.mkx.ranked.model.dto.RegistrationResultDto;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Locale;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -23,18 +25,18 @@ public class RegistrationService {
 
     private final PlayerRepository playerRepository;
     private final SeasonPlayerRepository seasonPlayerRepository;
-    private final SeasonService seasonService;
+    private final SeasonQueryService seasonQueries;
     private final LeaderboardUpdateRequests leaderboardUpdates;
 
     public RegistrationService(
             PlayerRepository playerRepository,
             SeasonPlayerRepository seasonPlayerRepository,
-            SeasonService seasonService,
+            SeasonQueryService seasonQueries,
             LeaderboardUpdateRequests leaderboardUpdates
     ) {
         this.playerRepository = playerRepository;
         this.seasonPlayerRepository = seasonPlayerRepository;
-        this.seasonService = seasonService;
+        this.seasonQueries = seasonQueries;
         this.leaderboardUpdates = leaderboardUpdates;
     }
 
@@ -42,7 +44,7 @@ public class RegistrationService {
     public boolean isRegistered(long discordId) {
         // An excluded player still has a registration and opens the read-only /ranked menu.
         validateDiscordId(discordId);
-        SeasonEntity season = seasonService.getActiveSeasonEntity();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntity();
         return playerRepository.findByDiscordId(discordId)
                 .map(player -> seasonPlayerRepository.existsBySeasonAndPlayer(season, player))
                 .orElse(false);
@@ -51,7 +53,7 @@ public class RegistrationService {
     @Transactional(readOnly = true)
     public RegistrationResultDto getCurrentRegistration(long discordId) {
         validateDiscordId(discordId);
-        SeasonEntity season = seasonService.getActiveSeasonEntity();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntity();
         PlayerEntity player = playerRepository.findByDiscordId(discordId)
                 .orElseThrow(() -> new PlayerNotFoundException(discordId));
         SeasonPlayerEntity seasonPlayer = seasonPlayerRepository.findBySeasonAndPlayer(season, player)
@@ -64,7 +66,7 @@ public class RegistrationService {
         validateDiscordId(discordId);
         String displayName = normalizeGameUsername(requestedUsername);
         String currentDiscordUsername = normalizeDiscordUsername(discordUsername, displayName);
-        SeasonEntity season = seasonService.getActiveSeasonEntityForReadLock();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntityForReadLock();
 
         Optional<PlayerEntity> existingPlayer = playerRepository.findByDiscordId(discordId);
         if (existingPlayer.isPresent()) {
@@ -110,7 +112,7 @@ public class RegistrationService {
     ) {
         validateDiscordId(discordId);
         String displayName = normalizeGameUsername(requestedUsername);
-        SeasonEntity season = seasonService.getActiveSeasonEntityForReadLock();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntityForReadLock();
         PlayerEntity player = playerRepository.findByDiscordId(discordId)
                 .orElseThrow(() -> new PlayerNotFoundException(discordId));
         SeasonPlayerEntity seasonPlayer = seasonPlayerRepository

@@ -1,38 +1,37 @@
 package com.mkx.ranked.discord.listeners.admin;
 
 import com.mkx.ranked.discord.DiscordErrorMessageMapper;
-import com.mkx.ranked.discord.formatter.admin.AdminMessageFormatter;
-import com.mkx.ranked.discord.formatter.admin.AdminSeasonFormatter;
 import com.mkx.ranked.discord.formatter.admin.AdminMatchFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminMessageFormatter;
 import com.mkx.ranked.discord.formatter.admin.AdminPlayerFormatter;
-import com.mkx.ranked.service.AdminService;
-import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
-import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
-import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
-import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
-import net.dv8tion.jda.api.Permission;
+import com.mkx.ranked.discord.formatter.admin.AdminSeasonFormatter;
 import com.mkx.ranked.model.dto.PlayerProfileDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
-import net.dv8tion.jda.api.entities.User;
+import com.mkx.ranked.service.admin.AdminService;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
-import org.mockito.ArgumentCaptor;
+import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
+import net.dv8tion.jda.api.Permission;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.never;
-
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;

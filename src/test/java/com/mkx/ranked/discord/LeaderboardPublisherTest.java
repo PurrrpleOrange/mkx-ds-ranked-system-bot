@@ -8,16 +8,16 @@ import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.repository.LeaderboardPublicationRepository;
 import com.mkx.ranked.repository.LeaderboardPublicationRepository.PendingPublication;
 import com.mkx.ranked.repository.LeaderboardPublicationRepository.PublicationPart;
-import com.mkx.ranked.service.LeaderboardService;
-import com.mkx.ranked.service.LeaderboardService.SeasonLeaderboard;
-import com.mkx.ranked.service.SeasonService;
-import net.dv8tion.jda.api.JDA;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
+import com.mkx.ranked.service.leaderboard.LeaderboardService.SeasonLeaderboard;
+import com.mkx.ranked.service.season.SeasonQueryService;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.SelfUser;
-import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
-import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
+import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.requests.ErrorResponse;
 import net.dv8tion.jda.api.requests.restaction.AuditableRestAction;
 import net.dv8tion.jda.api.requests.restaction.MessageCreateAction;
@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.scheduling.TaskScheduler;
 
-import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -56,11 +56,11 @@ class LeaderboardPublisherTest {
     private final TextChannel channel = mock(TextChannel.class);
     private final LeaderboardPublicationRepository publications = mock(LeaderboardPublicationRepository.class);
     private final LeaderboardService leaderboardService = mock(LeaderboardService.class);
-    private final SeasonService seasonService = mock(SeasonService.class);
+    private final SeasonQueryService seasonQueries = mock(SeasonQueryService.class);
     private final AdminMessageFormatter formatter = new AdminMessageFormatter();
     private final AdminSeasonFormatter seasonFormatter = new AdminSeasonFormatter();
     private final LeaderboardPublisher publisher = new LeaderboardPublisher(
-            jda, "123", publications, leaderboardService, seasonService, formatter, seasonFormatter, mock(TaskScheduler.class)
+            jda, "123", publications, leaderboardService, seasonQueries, formatter, seasonFormatter, mock(TaskScheduler.class)
     );
 
     @BeforeEach
@@ -74,7 +74,7 @@ class LeaderboardPublisherTest {
         var retry = new PendingPublication(1L, null, 1, 789L, 400L);
         when(publications.findPending(true)).thenReturn(List.of(pending), List.of(retry));
         SeasonLeaderboard leaderboard = standings(SeasonStatus.ACTIVE, List.of());
-        when(seasonService.getSeasonById(1L)).thenReturn(leaderboard.season());
+        when(seasonQueries.getSeasonById(1L)).thenReturn(leaderboard.season());
         when(leaderboardService.getSeasonLeaderboard(1L)).thenReturn(leaderboard);
 
         GuildMessageChannel announcements = mock(GuildMessageChannel.class);
@@ -114,7 +114,7 @@ class LeaderboardPublisherTest {
         var pending = new PendingPublication(1L, null, 1, 789L, 400L);
         when(publications.findPending(false)).thenReturn(List.of(pending));
         SeasonDto season = standings(SeasonStatus.ACTIVE, List.of()).season();
-        when(seasonService.getSeasonById(1L)).thenReturn(season);
+        when(seasonQueries.getSeasonById(1L)).thenReturn(season);
         GuildMessageChannel announcements = mock(GuildMessageChannel.class);
         when(jda.getChannelById(GuildMessageChannel.class, 789L)).thenReturn(announcements);
         var iterator = history(announcements);
@@ -126,7 +126,7 @@ class LeaderboardPublisherTest {
         when(earlierAnnouncement.getEmbeds()).thenReturn(List.of(seasonFormatter.seasonActivatedAnnouncement(season)));
         when(iterator.next()).thenReturn(earlierAnnouncement);
         var disabledPublisher = new LeaderboardPublisher(
-                jda, "", publications, leaderboardService, seasonService, formatter, seasonFormatter, mock(TaskScheduler.class)
+                jda, "", publications, leaderboardService, seasonQueries, formatter, seasonFormatter, mock(TaskScheduler.class)
         );
 
         disabledPublisher.publishPending();

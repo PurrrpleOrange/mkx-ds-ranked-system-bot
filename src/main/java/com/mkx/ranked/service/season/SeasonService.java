@@ -1,14 +1,15 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.season;
 
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.SeasonNotActiveException;
 import com.mkx.ranked.exception.SeasonNotFoundException;
-import com.mkx.ranked.model.SeasonEntity;
-import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
+import com.mkx.ranked.model.SeasonEntity;
+import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
 import com.mkx.ranked.repository.SeasonRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -37,57 +38,6 @@ public class SeasonService {
         this.leaderboardUpdates = leaderboardUpdates;
     }
 
-    @Transactional(readOnly = true)
-    public SeasonEntity getActiveSeasonEntity() {
-        return seasonRepository.findByStatus(SeasonStatus.ACTIVE)
-                .orElseThrow(SeasonNotActiveException::new);
-    }
-
-    @Transactional(readOnly = true)
-    public SeasonEntity getCurrentSeasonEntity() {
-        return getActiveSeasonEntity();
-    }
-
-    @Transactional
-    public SeasonEntity getActiveSeasonEntityForReadLock() {
-        return seasonRepository.findByStatusForReadLock(SeasonStatus.ACTIVE)
-                .orElseThrow(SeasonNotActiveException::new);
-    }
-
-    @Transactional(readOnly = true)
-    public SeasonDto getCurrentSeason() {
-        return getActiveSeason();
-    }
-
-    @Transactional(readOnly = true)
-    public SeasonDto getActiveSeason() {
-        return toDto(getActiveSeasonEntity());
-    }
-
-    @Transactional(readOnly = true)
-    public SeasonDto getSeasonById(long seasonId) {
-        return toDto(getSeasonEntityById(seasonId));
-    }
-
-    @Transactional(readOnly = true)
-    public SeasonEntity getSeasonEntityById(long seasonId) {
-        return seasonRepository.findById(seasonId)
-                .orElseThrow(() -> new SeasonNotFoundException(seasonId));
-    }
-
-    @Transactional(readOnly = true)
-    public SeasonDto getSeasonByNumber(Integer seasonNumber) {
-        return findSeason(seasonNumber);
-    }
-
-    @Transactional(readOnly = true)
-    public List<SeasonDto> getAllSeasons() {
-        return seasonRepository.findAllByOrderBySeasonNumberDesc()
-                .stream()
-                .map(this::toDto)
-                .toList();
-    }
-
     @Transactional
     public SeasonDto createNewSeason(String name, LocalDateTime plannedEndDate) {
         int nextSeasonNumber = Math.toIntExact(seasonRepository.getNextSeasonNumber());
@@ -110,7 +60,7 @@ public class SeasonService {
             throw duplicateSeasonNumber(normalizedSeasonNumber);
         }
         log.info("SEASON SUCCESS: created season #{} ({})", saved.getSeasonNumber(), saved.getName());
-        return toDto(saved);
+        return SeasonMapper.toDto(saved);
     }
 
     @Transactional
@@ -137,7 +87,7 @@ public class SeasonService {
         currentSeason.setPlannedEndDate(newPlannedEndDate);
         SeasonEntity saved = seasonRepository.save(currentSeason);
         log.info("SEASON SUCCESS: updated planned end date for season #{}", currentSeason.getSeasonNumber());
-        return toDto(saved);
+        return SeasonMapper.toDto(saved);
     }
 
     @Transactional
@@ -168,7 +118,7 @@ public class SeasonService {
         }
         leaderboardUpdates.request(saved.getId());
         log.info("SEASON SUCCESS: updated information for season #{}", currentSeason.getSeasonNumber());
-        return toDto(saved);
+        return SeasonMapper.toDto(saved);
     }
 
     @Transactional
@@ -198,25 +148,6 @@ public class SeasonService {
         return finishSeason(season);
     }
 
-    @Transactional(readOnly = true)
-    public SeasonDto findSeason(Integer seasonNumber) {
-        return seasonRepository.findBySeasonNumber(seasonNumber)
-                .map(this::toDto)
-                .orElseThrow(() -> new SeasonNotFoundException(seasonNumber));
-    }
-
-    SeasonDto toDto(SeasonEntity season) {
-        return new SeasonDto(
-                season.getId(),
-                season.getSeasonNumber(),
-                season.getName(),
-                season.getStatus(),
-                season.getStartDate(),
-                season.getPlannedEndDate(),
-                season.getEndDate()
-        );
-    }
-
     private SeasonDto activateSeason(SeasonEntity season, Long announcementChannelId) {
         if (season.getStatus() != SeasonStatus.CREATED) {
             throw new BusinessException("Only CREATED seasons can be activated.");
@@ -237,7 +168,7 @@ public class SeasonService {
         }
         leaderboardUpdates.request(saved.getId(), announcementChannelId);
         log.info("SEASON SUCCESS: activated season #{}", saved.getSeasonNumber());
-        return toDto(saved);
+        return SeasonMapper.toDto(saved);
     }
 
     private String normalizeSeasonName(String name) {
@@ -279,6 +210,6 @@ public class SeasonService {
 
         leaderboardUpdates.request(saved.getId());
         log.info("SEASON SUCCESS: finished season #{}", saved.getSeasonNumber());
-        return toDto(saved);
+        return SeasonMapper.toDto(saved);
     }
 }

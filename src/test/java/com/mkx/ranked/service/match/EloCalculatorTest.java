@@ -1,4 +1,4 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.match;
 
 import org.junit.jupiter.api.Test;
 

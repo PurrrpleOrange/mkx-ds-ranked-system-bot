@@ -1,4 +1,4 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.leaderboard;
 
 import com.mkx.ranked.repository.LeaderboardPublicationRepository;
 import org.springframework.context.ApplicationEventPublisher;

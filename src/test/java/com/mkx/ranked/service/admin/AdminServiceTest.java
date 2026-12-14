@@ -1,4 +1,4 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.admin;
 
 import com.mkx.ranked.model.dto.AdminMatchDto;
 import com.mkx.ranked.model.dto.AdminPlayerDto;
@@ -7,6 +7,13 @@ import com.mkx.ranked.model.dto.AdminSeasonStatisticsDto;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
+import com.mkx.ranked.service.match.MatchQueryService;
+import com.mkx.ranked.service.match.MatchService;
+import com.mkx.ranked.service.player.PlayerService;
+import com.mkx.ranked.service.season.SeasonHistoryService;
+import com.mkx.ranked.service.season.SeasonQueryService;
+import com.mkx.ranked.service.season.SeasonService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +28,9 @@ import static org.mockito.Mockito.when;
 class AdminServiceTest {
 
     private SeasonService seasonService;
+    private SeasonQueryService seasonQueries;
     private MatchService matchService;
+    private MatchQueryService matchQueries;
     private PlayerService playerService;
     private LeaderboardService leaderboardService;
     private SeasonHistoryService seasonHistoryService;
@@ -30,13 +39,17 @@ class AdminServiceTest {
     @BeforeEach
     void setUp() {
         seasonService = mock(SeasonService.class);
+        seasonQueries = mock(SeasonQueryService.class);
         matchService = mock(MatchService.class);
+        matchQueries = mock(MatchQueryService.class);
         playerService = mock(PlayerService.class);
         leaderboardService = mock(LeaderboardService.class);
         seasonHistoryService = mock(SeasonHistoryService.class);
         service = new AdminService(
                 seasonService,
+                seasonQueries,
                 matchService,
+                matchQueries,
                 playerService,
                 leaderboardService,
                 seasonHistoryService
@@ -71,7 +84,7 @@ class AdminServiceTest {
     @Test
     void seasonInfoWithoutNumberReturnsActiveSeason() {
         SeasonDto expected = season(8, SeasonStatus.ACTIVE);
-        when(seasonService.getActiveSeason()).thenReturn(expected);
+        when(seasonQueries.getActiveSeason()).thenReturn(expected);
 
         assertSame(expected, service.getSeasonInfo(null));
     }
@@ -79,7 +92,7 @@ class AdminServiceTest {
     @Test
     void seasonInfoWithNumberReturnsThatSeason() {
         SeasonDto expected = season(7, SeasonStatus.FINISHED);
-        when(seasonService.getSeasonByNumber(7)).thenReturn(expected);
+        when(seasonQueries.getSeasonByNumber(7)).thenReturn(expected);
 
         assertSame(expected, service.getSeasonInfo(7));
     }
@@ -87,7 +100,7 @@ class AdminServiceTest {
     @Test
     void seasonInfoByIdReturnsThatSeason() {
         SeasonDto expected = season(7, SeasonStatus.FINISHED);
-        when(seasonService.getSeasonById(70L)).thenReturn(expected);
+        when(seasonQueries.getSeasonById(70L)).thenReturn(expected);
 
         assertSame(expected, service.getSeasonInfoById(70L));
     }
@@ -98,7 +111,7 @@ class AdminServiceTest {
                 season(8, SeasonStatus.ACTIVE),
                 season(7, SeasonStatus.FINISHED)
         );
-        when(seasonService.getAllSeasons()).thenReturn(expected);
+        when(seasonQueries.getAllSeasons()).thenReturn(expected);
 
         assertSame(expected, service.getAllSeasons());
     }
@@ -140,7 +153,7 @@ class AdminServiceTest {
     @Test
     void returnsAdminMatchInfoFromTransactionalMatchService() {
         AdminMatchDto expected = mock(AdminMatchDto.class);
-        when(matchService.getAdminMatchInfo(501L)).thenReturn(expected);
+        when(matchQueries.getAdminMatchInfo(501L)).thenReturn(expected);
 
         assertSame(expected, service.getMatchInfo(501L));
     }

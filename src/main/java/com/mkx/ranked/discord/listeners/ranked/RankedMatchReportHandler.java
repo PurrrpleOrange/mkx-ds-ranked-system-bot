@@ -1,8 +1,9 @@
 package com.mkx.ranked.discord.listeners.ranked;
 
 import com.mkx.ranked.discord.formatter.ranked.RankedMatchFormatter;
-import com.mkx.ranked.service.MatchService;
-import com.mkx.ranked.service.PlayerService;
+import com.mkx.ranked.model.dto.MatchReportPreviewDto;
+import com.mkx.ranked.service.match.MatchQueryService;
+import com.mkx.ranked.service.player.PlayerService;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.label.Label;
@@ -10,28 +11,27 @@ import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
 import net.dv8tion.jda.api.components.textinput.TextInput;
 import net.dv8tion.jda.api.components.textinput.TextInputStyle;
 import net.dv8tion.jda.api.entities.User;
-import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import net.dv8tion.jda.api.modals.Modal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import com.mkx.ranked.model.dto.MatchReportPreviewDto;
 
 @Component
 class RankedMatchReportHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RankedMatchReportHandler.class);
     private final PlayerService playerService;
-    private final MatchService matchService;
+    private final MatchQueryService matchQueries;
     private final RankedMatchFormatter formatter;
 
-    RankedMatchReportHandler(PlayerService playerService, MatchService matchService,
+    RankedMatchReportHandler(PlayerService playerService, MatchQueryService matchQueries,
                              RankedMatchFormatter formatter) {
         this.playerService = playerService;
-        this.matchService = matchService;
+        this.matchQueries = matchQueries;
         this.formatter = formatter;
     }
 
@@ -118,7 +118,7 @@ class RankedMatchReportHandler {
         }
 
         long reporterDiscordId = event.getUser().getIdLong();
-        MatchReportPreviewDto preview = matchService.prepareMatchReport(
+        MatchReportPreviewDto preview = matchQueries.prepareMatchReport(
                 reporterDiscordId,
                 opponentDiscordId,
                 myScore,

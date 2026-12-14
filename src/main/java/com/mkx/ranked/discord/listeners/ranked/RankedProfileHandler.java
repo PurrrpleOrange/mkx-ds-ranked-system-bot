@@ -3,19 +3,20 @@ package com.mkx.ranked.discord.listeners.ranked;
 import com.mkx.ranked.discord.formatter.ranked.RankedMessageFormatter;
 import com.mkx.ranked.model.dto.PlayerProfileDto;
 import com.mkx.ranked.model.dto.RegistrationResultDto;
-import com.mkx.ranked.service.PlayerService;
-import com.mkx.ranked.service.RegistrationService;
+import com.mkx.ranked.service.player.PlayerService;
+import com.mkx.ranked.service.player.RegistrationService;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.label.Label;
 import net.dv8tion.jda.api.components.textinput.TextInput;
 import net.dv8tion.jda.api.components.textinput.TextInputStyle;
-import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import net.dv8tion.jda.api.modals.Modal;
 import org.springframework.stereotype.Component;
+
 import java.util.List;
 
 @Component

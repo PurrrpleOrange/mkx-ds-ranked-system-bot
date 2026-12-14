@@ -1,17 +1,20 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.player;
 
-import com.mkx.ranked.exception.PlayerNotFoundException;
 import com.mkx.ranked.exception.BusinessException;
+import com.mkx.ranked.exception.PlayerNotFoundException;
 import com.mkx.ranked.exception.PlayerNotRegisteredException;
-import com.mkx.ranked.model.PlayerEntity;
-import com.mkx.ranked.model.SeasonEntity;
-import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.model.dto.AdminPlayerDto;
 import com.mkx.ranked.model.dto.AdminRegisteredPlayerDto;
 import com.mkx.ranked.model.dto.PlayerProfileDto;
 import com.mkx.ranked.model.enums.RankTier;
+import com.mkx.ranked.model.PlayerEntity;
+import com.mkx.ranked.model.SeasonEntity;
+import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
+import com.mkx.ranked.service.season.SeasonMapper;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,25 +29,25 @@ public class PlayerService {
 
     private final PlayerRepository playerRepository;
     private final SeasonPlayerRepository seasonPlayerRepository;
-    private final SeasonService seasonService;
+    private final SeasonQueryService seasonQueries;
     private final LeaderboardUpdateRequests leaderboardUpdates;
 
     public PlayerService(
             PlayerRepository playerRepository,
             SeasonPlayerRepository seasonPlayerRepository,
-            SeasonService seasonService,
+            SeasonQueryService seasonQueries,
             LeaderboardUpdateRequests leaderboardUpdates
     ) {
         this.playerRepository = playerRepository;
         this.seasonPlayerRepository = seasonPlayerRepository;
-        this.seasonService = seasonService;
+        this.seasonQueries = seasonQueries;
         this.leaderboardUpdates = leaderboardUpdates;
     }
 
     @Transactional(readOnly = true)
     public PlayerProfileDto getProfile(long discordId) {
         PlayerEntity player = findPlayerByDiscordId(discordId);
-        SeasonEntity season = seasonService.getActiveSeasonEntity();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntity();
         SeasonPlayerEntity seasonPlayer = findSeasonPlayer(season, player);
         Integer rank = calculateRank(season, seasonPlayer);
         RankTier tier = rank == null ? null : RankTier.getTierByRank(rank);
@@ -58,7 +61,7 @@ public class PlayerService {
                 rank,
                 tier == null ? UNRANKED_TIER_NAME : tier.getName(),
                 tier == null ? UNRANKED_TIER_EMOJI : tier.getEmoji(),
-                seasonService.toDto(season),
+                SeasonMapper.toDto(season),
                 seasonPlayer.getRemovedAt(),
                 seasonPlayer.getRemovedBy()
         );
@@ -67,7 +70,7 @@ public class PlayerService {
     @Transactional(readOnly = true)
     public AdminPlayerDto getAdminPlayerInfo(long discordId) {
         PlayerEntity player = findPlayerByDiscordId(discordId);
-        SeasonEntity season = seasonService.getActiveSeasonEntity();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntity();
         SeasonPlayerEntity seasonPlayer = findSeasonPlayer(season, player);
         Integer rank = calculateRank(season, seasonPlayer);
         RankTier tier = rank == null ? null : RankTier.getTierByRank(rank);
@@ -89,7 +92,7 @@ public class PlayerService {
 
     @Transactional(readOnly = true)
     public List<AdminRegisteredPlayerDto> getAllRegisteredPlayersForActiveSeason() {
-        SeasonEntity season = seasonService.getActiveSeasonEntity();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntity();
         return seasonPlayerRepository.findAllRegisteredBySeason(season)
                 .stream()
                 .map(this::toAdminRegisteredPlayerDto)
@@ -98,7 +101,7 @@ public class PlayerService {
 
     @Transactional
     public void removeFromSeason(long seasonId, long discordId, long administratorDiscordId) {
-        SeasonEntity season = seasonService.getActiveSeasonEntityForReadLock();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntityForReadLock();
         if (!season.getId().equals(seasonId)) {
             throw new BusinessException("Сезон изменился. Откройте удаление игрока заново через `/admin`.");
         }
@@ -116,13 +119,13 @@ public class PlayerService {
 
     @Transactional(readOnly = true)
     public void requireParticipationAllowed(long discordId) {
-        SeasonEntity season = seasonService.getActiveSeasonEntity();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntity();
         findSeasonPlayer(season, findPlayerByDiscordId(discordId)).requireParticipationAllowed();
     }
 
     @Transactional
     public void restoreToSeason(long seasonId, long discordId) {
-        SeasonEntity season = seasonService.getActiveSeasonEntityForReadLock();
+        SeasonEntity season = seasonQueries.getActiveSeasonEntityForReadLock();
         if (!season.getId().equals(seasonId)) {
             throw new BusinessException("Сезон изменился. Откройте восстановление игрока заново через `/admin`.");
         }

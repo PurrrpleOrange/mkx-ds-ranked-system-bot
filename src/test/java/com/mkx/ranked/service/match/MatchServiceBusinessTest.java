@@ -1,18 +1,20 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.match;
 
 import com.mkx.ranked.exception.InvalidMatchException;
 import com.mkx.ranked.exception.MatchNotFoundException;
 import com.mkx.ranked.exception.PlayerNotRegisteredException;
 import com.mkx.ranked.exception.SeasonNotActiveException;
+import com.mkx.ranked.model.dto.MatchResult;
+import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.model.MatchEntity;
 import com.mkx.ranked.model.PlayerEntity;
 import com.mkx.ranked.model.SeasonEntity;
 import com.mkx.ranked.model.SeasonPlayerEntity;
-import com.mkx.ranked.model.dto.MatchResult;
-import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.repository.MatchRepository;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,7 +36,7 @@ class MatchServiceBusinessTest {
     private PlayerRepository playerRepository;
     private SeasonPlayerRepository seasonPlayerRepository;
     private MatchRepository matchRepository;
-    private SeasonService seasonService;
+    private SeasonQueryService seasonService;
     private MatchService service;
     private SeasonEntity activeSeason;
     private PlayerEntity winnerPlayer;
@@ -47,7 +49,7 @@ class MatchServiceBusinessTest {
         playerRepository = mock(PlayerRepository.class);
         seasonPlayerRepository = mock(SeasonPlayerRepository.class);
         matchRepository = mock(MatchRepository.class);
-        seasonService = mock(SeasonService.class);
+        seasonService = mock(SeasonQueryService.class);
         service = new MatchService(playerRepository, seasonPlayerRepository, matchRepository, seasonService, mock(LeaderboardUpdateRequests.class));
 
         activeSeason = season(10L, SeasonStatus.ACTIVE);
@@ -167,13 +169,6 @@ class MatchServiceBusinessTest {
         assertThrows(MatchNotFoundException.class, () -> service.revertMatch(501L));
 
         verify(seasonPlayerRepository, never()).findAllByIdInForUpdate(any());
-    }
-
-    @Test
-    void adminMatchLookupRejectsUnknownMatch() {
-        when(matchRepository.findById(999L)).thenReturn(Optional.empty());
-
-        assertThrows(MatchNotFoundException.class, () -> service.getAdminMatchInfo(999L));
     }
 
     @Test

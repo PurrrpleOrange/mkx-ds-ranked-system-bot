@@ -1,15 +1,17 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.leaderboard;
 
-import com.mkx.ranked.model.PlayerEntity;
-import com.mkx.ranked.model.SeasonEntity;
-import com.mkx.ranked.model.SeasonPlayerEntity;
+import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.PageDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.RankTier;
 import com.mkx.ranked.model.enums.SeasonStatus;
-import com.mkx.ranked.exception.BusinessException;
+import com.mkx.ranked.model.PlayerEntity;
+import com.mkx.ranked.model.SeasonEntity;
+import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
+import com.mkx.ranked.service.season.SeasonMapper;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -22,36 +24,36 @@ import java.util.stream.IntStream;
 public class LeaderboardService {
 
     private final SeasonPlayerRepository seasonPlayerRepository;
-    private final SeasonService seasonService;
+    private final SeasonQueryService seasonQueries;
 
     public LeaderboardService(
             SeasonPlayerRepository seasonPlayerRepository,
-            SeasonService seasonService
+            SeasonQueryService seasonQueries
     ) {
         this.seasonPlayerRepository = seasonPlayerRepository;
-        this.seasonService = seasonService;
+        this.seasonQueries = seasonQueries;
     }
 
     @Transactional(readOnly = true)
     public PageDto<LeaderboardEntryDto> getLeaderboardForActiveSeason(int page, int pageSize) {
-        return getLeaderboardForSeason(seasonService.getActiveSeasonEntity(), page, pageSize);
+        return getLeaderboardForSeason(seasonQueries.getActiveSeasonEntity(), page, pageSize);
     }
 
     @Transactional(readOnly = true)
     public List<LeaderboardEntryDto> getFullLeaderboardForActiveSeason() {
-        return getLeaderboardForSeason(seasonService.getActiveSeasonEntity());
+        return getLeaderboardForSeason(seasonQueries.getActiveSeasonEntity());
     }
 
     @Transactional(readOnly = true)
     public List<LeaderboardEntryDto> getLeaderboardForSeason(long seasonId) {
-        SeasonEntity season = seasonService.getSeasonEntityById(seasonId);
+        SeasonEntity season = seasonQueries.getSeasonEntityById(seasonId);
         return getLeaderboardForSeason(season);
     }
 
     @Transactional(readOnly = true)
     public SeasonLeaderboard getSeasonLeaderboard(long seasonId) {
-        SeasonEntity season = seasonService.getSeasonEntityById(seasonId);
-        return new SeasonLeaderboard(seasonService.toDto(season), getLeaderboardForSeason(season));
+        SeasonEntity season = seasonQueries.getSeasonEntityById(seasonId);
+        return new SeasonLeaderboard(SeasonMapper.toDto(season), getLeaderboardForSeason(season));
     }
 
     public record SeasonLeaderboard(SeasonDto season, List<LeaderboardEntryDto> entries) {

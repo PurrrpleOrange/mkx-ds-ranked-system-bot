@@ -1,18 +1,19 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.season;
 
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.SeasonNotFoundException;
+import com.mkx.ranked.model.dto.AdminSeasonStatisticsDto;
+import com.mkx.ranked.model.dto.LeaderboardEntryDto;
+import com.mkx.ranked.model.dto.SeasonDto;
+import com.mkx.ranked.model.dto.SeasonPlayerHistoryDto;
+import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.model.PlayerEntity;
 import com.mkx.ranked.model.SeasonEntity;
 import com.mkx.ranked.model.SeasonPlayerEntity;
-import com.mkx.ranked.model.dto.SeasonDto;
-import com.mkx.ranked.model.dto.AdminSeasonStatisticsDto;
-import com.mkx.ranked.model.dto.LeaderboardEntryDto;
-import com.mkx.ranked.model.dto.SeasonPlayerHistoryDto;
-import com.mkx.ranked.model.enums.SeasonStatus;
+import com.mkx.ranked.repository.MatchRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
 import com.mkx.ranked.repository.SeasonRepository;
-import com.mkx.ranked.repository.MatchRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -42,13 +43,11 @@ class SeasonHistoryServiceTest {
     void setUp() {
         seasonRepository = mock(SeasonRepository.class);
         seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = new SeasonService(seasonRepository, seasonPlayerRepository, mock(LeaderboardUpdateRequests.class));
         leaderboardService = mock(LeaderboardService.class);
         matchRepository = mock(MatchRepository.class);
         service = new SeasonHistoryService(
                 seasonRepository,
                 seasonPlayerRepository,
-                seasonService,
                 leaderboardService,
                 matchRepository
         );

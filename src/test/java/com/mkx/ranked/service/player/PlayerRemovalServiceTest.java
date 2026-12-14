@@ -1,4 +1,4 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.player;
 
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.PlayerNotRegisteredException;
@@ -9,6 +9,10 @@ import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.repository.MatchRepository;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
+import com.mkx.ranked.service.match.MatchQueryService;
+import com.mkx.ranked.service.match.MatchService;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -24,9 +28,10 @@ class PlayerRemovalServiceTest {
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final SeasonPlayerRepository participants = mock(SeasonPlayerRepository.class);
     private final MatchRepository matches = mock(MatchRepository.class);
-    private final SeasonService seasons = mock(SeasonService.class);
+    private final SeasonQueryService seasons = mock(SeasonQueryService.class);
     private final PlayerService playerService = new PlayerService(players, participants, seasons, mock(LeaderboardUpdateRequests.class));
     private final MatchService matchService = new MatchService(players, participants, matches, seasons, mock(LeaderboardUpdateRequests.class));
+    private final MatchQueryService matchQueries = new MatchQueryService(players, participants, matches, seasons);
     private final RegistrationService registrationService = new RegistrationService(players, participants, seasons, mock(LeaderboardUpdateRequests.class));
     private final SeasonEntity season = new SeasonEntity(1, "Season", null);
     private final PlayerEntity player = new PlayerEntity(11L, "player");
@@ -73,7 +78,7 @@ class PlayerRemovalServiceTest {
         assertEquals(850, other.getRating());
         assertEquals(7, other.getGamesPlayed());
         assertDoesNotThrow(() -> playerService.requireParticipationAllowed(11L));
-        assertDoesNotThrow(() -> matchService.prepareMatchReport(11L, 22L, 5, 2));
+        assertDoesNotThrow(() -> matchQueries.prepareMatchReport(11L, 22L, 5, 2));
         assertThrows(BusinessException.class, () -> playerService.restoreToSeason(1L, 11L));
         verify(participants, times(1)).save(participant);
         verifyNoInteractions(matches);
@@ -150,7 +155,7 @@ class PlayerRemovalServiceTest {
         assertNull(profile.rank());
         assertNull(playerService.getAdminPlayerInfo(11L).rank());
         assertEquals(999L, playerService.getAdminPlayerInfo(11L).removedBy());
-        assertTrue(matchService.getFullMatchHistory(11L).isEmpty());
+        assertTrue(matchQueries.getFullMatchHistory(11L).isEmpty());
         verify(participants, never()).findLeaderboardBySeason(season);
     }
 
@@ -170,12 +175,12 @@ class PlayerRemovalServiceTest {
     @Test
     void removalBlocksReportsByEitherParticipantAndPendingConfirmations() {
         // A report prepared before removal must be checked again when confirmed.
-        matchService.prepareMatchReport(11L, 22L, 5, 2);
+        matchQueries.prepareMatchReport(11L, 22L, 5, 2);
         participant.removeFromSeason(999L);
         assertThrows(PlayerRemovedFromSeasonException.class,
-                () -> matchService.prepareMatchReport(11L, 22L, 5, 2));
+                () -> matchQueries.prepareMatchReport(11L, 22L, 5, 2));
         assertThrows(PlayerRemovedFromSeasonException.class,
-                () -> matchService.prepareMatchReport(22L, 11L, 5, 2));
+                () -> matchQueries.prepareMatchReport(22L, 11L, 5, 2));
         assertThrows(PlayerRemovedFromSeasonException.class,
                 () -> matchService.confirmReportedMatch(11L, 22L, 5, 2));
         assertThrows(PlayerRemovedFromSeasonException.class,

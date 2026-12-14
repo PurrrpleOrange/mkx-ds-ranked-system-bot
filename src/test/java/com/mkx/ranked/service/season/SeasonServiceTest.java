@@ -1,14 +1,15 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.season;
 
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.SeasonNotFoundException;
+import com.mkx.ranked.model.dto.SeasonDto;
+import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.model.PlayerEntity;
 import com.mkx.ranked.model.SeasonEntity;
 import com.mkx.ranked.model.SeasonPlayerEntity;
-import com.mkx.ranked.model.dto.SeasonDto;
-import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
 import com.mkx.ranked.repository.SeasonRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -168,18 +169,6 @@ class SeasonServiceTest {
         when(seasonRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(season));
 
         assertThrows(BusinessException.class, () -> service.finishSeason(1L));
-    }
-
-    @Test
-    void returnsAllSeasonsNewestFirstWithInternalIds() {
-        SeasonEntity newest = season(90L, 9, SeasonStatus.ACTIVE);
-        SeasonEntity older = season(80L, 8, SeasonStatus.FINISHED);
-        when(seasonRepository.findAllByOrderBySeasonNumberDesc()).thenReturn(List.of(newest, older));
-
-        List<SeasonDto> result = service.getAllSeasons();
-
-        assertEquals(List.of(9, 8), result.stream().map(SeasonDto::seasonNumber).toList());
-        assertEquals(List.of(90L, 80L), result.stream().map(SeasonDto::id).toList());
     }
 
     @Test

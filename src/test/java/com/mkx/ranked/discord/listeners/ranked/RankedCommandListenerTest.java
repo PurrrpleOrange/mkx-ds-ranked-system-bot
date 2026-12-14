@@ -1,52 +1,51 @@
 package com.mkx.ranked.discord.listeners.ranked;
 
 import com.mkx.ranked.discord.DiscordErrorMessageMapper;
-import com.mkx.ranked.discord.formatter.ranked.RankedMessageFormatter;
 import com.mkx.ranked.discord.formatter.ranked.RankedMatchFormatter;
+import com.mkx.ranked.discord.formatter.ranked.RankedMessageFormatter;
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.PlayerNotRegisteredException;
+import com.mkx.ranked.exception.PlayerRemovedFromSeasonException;
 import com.mkx.ranked.model.dto.MatchReportPreviewDto;
-import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
-import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import com.mkx.ranked.model.dto.PlayerProfileDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
-import com.mkx.ranked.exception.PlayerRemovedFromSeasonException;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
+import com.mkx.ranked.service.match.MatchQueryService;
+import com.mkx.ranked.service.player.PlayerService;
+import com.mkx.ranked.service.player.RegistrationService;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
-import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
-import org.mockito.ArgumentCaptor;
-import com.mkx.ranked.service.LeaderboardService;
-import com.mkx.ranked.service.MatchService;
-import com.mkx.ranked.service.PlayerService;
-import com.mkx.ranked.service.RegistrationService;
 import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
+import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import net.dv8tion.jda.api.modals.Modal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doThrow;
 
 class RankedCommandListenerTest {
 
     private PlayerService playerService;
     private RegistrationService registrationService;
     private LeaderboardService leaderboardService;
-    private MatchService matchService;
+    private MatchQueryService matchQueries;
     private RankedMessageFormatter formatter;
     private DiscordErrorMessageMapper errorMessageMapper;
     private RankedCommandListener listener;
@@ -56,15 +55,15 @@ class RankedCommandListenerTest {
         playerService = mock(PlayerService.class);
         registrationService = mock(RegistrationService.class);
         leaderboardService = mock(LeaderboardService.class);
-        matchService = mock(MatchService.class);
+        matchQueries = mock(MatchQueryService.class);
         formatter = mock(RankedMessageFormatter.class);
         errorMessageMapper = mock(DiscordErrorMessageMapper.class);
         listener = new RankedCommandListener(
                 registrationService,
                 errorMessageMapper,
                 new RankedProfileHandler(playerService, registrationService, formatter),
-                new RankedStatisticsHandler(leaderboardService, matchService, formatter),
-                new RankedMatchReportHandler(playerService, matchService, new RankedMatchFormatter())
+                new RankedStatisticsHandler(leaderboardService, matchQueries, formatter),
+                new RankedMatchReportHandler(playerService, matchQueries, new RankedMatchFormatter())
         );
     }
 
@@ -113,18 +112,18 @@ class RankedCommandListenerTest {
         listener.onButtonInteraction(event);
 
         verify(event).reply("Какую историю матчей показать?");
-        verify(matchService, never()).getFullMatchHistory(anyLong());
+        verify(matchQueries, never()).getFullMatchHistory(anyLong());
     }
 
     @Test
     void selfHistoryUsesClickingUsersDiscordIdAndExistingEmptyMessage() {
         ButtonInteractionEvent event = buttonEvent("btn:history:self");
         when(event.getUser().getIdLong()).thenReturn(11L);
-        when(matchService.getFullMatchHistory(11L)).thenReturn(List.of());
+        when(matchQueries.getFullMatchHistory(11L)).thenReturn(List.of());
 
         listener.onButtonInteraction(event);
 
-        verify(matchService).getFullMatchHistory(11L);
+        verify(matchQueries).getFullMatchHistory(11L);
         verify(event).reply("У вас пока нет сыгранных матчей в текущем сезоне.");
     }
 
@@ -134,11 +133,11 @@ class RankedCommandListenerTest {
         User selectedPlayer = mock(User.class);
         when(selectedPlayer.getIdLong()).thenReturn(22L);
         when(event.getMentions().getUsers()).thenReturn(List.of(selectedPlayer));
-        when(matchService.getFullMatchHistory(22L)).thenReturn(List.of());
+        when(matchQueries.getFullMatchHistory(22L)).thenReturn(List.of());
 
         listener.onEntitySelectInteraction(event);
 
-        verify(matchService).getFullMatchHistory(22L);
+        verify(matchQueries).getFullMatchHistory(22L);
         verify(event).reply("У выбранного игрока пока нет сыгранных матчей в текущем сезоне.");
     }
 
@@ -149,7 +148,7 @@ class RankedCommandListenerTest {
         BusinessException exception = new PlayerNotRegisteredException(22L);
         when(selectedPlayer.getIdLong()).thenReturn(22L);
         when(event.getMentions().getUsers()).thenReturn(List.of(selectedPlayer));
-        when(matchService.getFullMatchHistory(22L)).thenThrow(exception);
+        when(matchQueries.getFullMatchHistory(22L)).thenThrow(exception);
         when(errorMessageMapper.toUserMessage(exception)).thenReturn("Игрок не зарегистрирован.");
 
         listener.onEntitySelectInteraction(event);
@@ -169,7 +168,7 @@ class RankedCommandListenerTest {
         listener.onEntitySelectInteraction(event);
 
         verify(event).replyModal(any(Modal.class));
-        verify(matchService, never()).getFullMatchHistory(anyLong());
+        verify(matchQueries, never()).getFullMatchHistory(anyLong());
     }
 
 
@@ -185,7 +184,7 @@ class RankedCommandListenerTest {
         when(myScore.getAsString()).thenReturn("5");
         when(opponentScore.getAsString()).thenReturn("2");
         var preview = new MatchReportPreviewDto(11L, 22L, "Scorpion", "Sub-Zero", 5, 2);
-        when(matchService.prepareMatchReport(11L, 22L, 5, 2)).thenReturn(preview);
+        when(matchQueries.prepareMatchReport(11L, 22L, 5, 2)).thenReturn(preview);
 
         listener.onModalInteraction(event);
 
@@ -195,7 +194,7 @@ class RankedCommandListenerTest {
         assertEquals(List.of("confirm_match:11:22:5:2", "reject_match:11:22"),
                 row.getValue().getComponents().stream()
                         .map(component -> ((Button) component).getCustomId()).toList());
-        verify(matchService).prepareMatchReport(11L, 22L, 5, 2);
+        verify(matchQueries).prepareMatchReport(11L, 22L, 5, 2);
     }
 
     @Test
@@ -212,7 +211,7 @@ class RankedCommandListenerTest {
         listener.onModalInteraction(event);
 
         verify(event).reply("Счет должен быть указан целыми числами.");
-        verify(matchService, never()).prepareMatchReport(anyLong(), anyLong(),
+        verify(matchQueries, never()).prepareMatchReport(anyLong(), anyLong(),
                 org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
     }
     private ButtonInteractionEvent buttonEvent(String componentId) {

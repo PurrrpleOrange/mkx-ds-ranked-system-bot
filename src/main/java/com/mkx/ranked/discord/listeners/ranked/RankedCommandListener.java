@@ -2,11 +2,11 @@ package com.mkx.ranked.discord.listeners.ranked;
 
 import com.mkx.ranked.discord.DiscordErrorMessageMapper;
 import com.mkx.ranked.exception.BusinessException;
-import com.mkx.ranked.service.RegistrationService;
-import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
+import com.mkx.ranked.service.player.RegistrationService;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.slf4j.Logger;

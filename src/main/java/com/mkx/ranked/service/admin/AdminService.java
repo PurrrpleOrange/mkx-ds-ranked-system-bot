@@ -1,12 +1,19 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.admin;
 
 import com.mkx.ranked.model.dto.AdminMatchDto;
 import com.mkx.ranked.model.dto.AdminPlayerDto;
 import com.mkx.ranked.model.dto.AdminRegisteredPlayerDto;
 import com.mkx.ranked.model.dto.AdminSeasonStatisticsDto;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
-import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.dto.PlayerProfileDto;
+import com.mkx.ranked.model.dto.SeasonDto;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
+import com.mkx.ranked.service.match.MatchQueryService;
+import com.mkx.ranked.service.match.MatchService;
+import com.mkx.ranked.service.player.PlayerService;
+import com.mkx.ranked.service.season.SeasonHistoryService;
+import com.mkx.ranked.service.season.SeasonQueryService;
+import com.mkx.ranked.service.season.SeasonService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -16,20 +23,26 @@ import java.util.List;
 public class AdminService {
 
     private final SeasonService seasonService;
+    private final SeasonQueryService seasonQueries;
     private final MatchService matchService;
+    private final MatchQueryService matchQueries;
     private final PlayerService playerService;
     private final LeaderboardService leaderboardService;
     private final SeasonHistoryService seasonHistoryService;
 
     public AdminService(
             SeasonService seasonService,
+            SeasonQueryService seasonQueries,
             MatchService matchService,
+            MatchQueryService matchQueries,
             PlayerService playerService,
             LeaderboardService leaderboardService,
             SeasonHistoryService seasonHistoryService
     ) {
         this.seasonService = seasonService;
+        this.seasonQueries = seasonQueries;
         this.matchService = matchService;
+        this.matchQueries = matchQueries;
         this.playerService = playerService;
         this.leaderboardService = leaderboardService;
         this.seasonHistoryService = seasonHistoryService;
@@ -49,16 +62,16 @@ public class AdminService {
 
     public SeasonDto getSeasonInfo(Integer seasonNumber) {
         return seasonNumber == null
-                ? seasonService.getActiveSeason()
-                : seasonService.getSeasonByNumber(seasonNumber);
+                ? seasonQueries.getActiveSeason()
+                : seasonQueries.getSeasonByNumber(seasonNumber);
     }
 
     public SeasonDto getSeasonInfoById(long seasonId) {
-        return seasonService.getSeasonById(seasonId);
+        return seasonQueries.getSeasonById(seasonId);
     }
 
     public List<SeasonDto> getAllSeasons() {
-        return seasonService.getAllSeasons();
+        return seasonQueries.getAllSeasons();
     }
 
     public SeasonDto updateActiveSeasonPlannedEndDate(LocalDateTime plannedEndDate) {
@@ -82,7 +95,7 @@ public class AdminService {
     }
 
     public AdminMatchDto getMatchInfo(long matchId) {
-        return matchService.getAdminMatchInfo(matchId);
+        return matchQueries.getAdminMatchInfo(matchId);
     }
 
     public void deleteMatch(long matchId) {

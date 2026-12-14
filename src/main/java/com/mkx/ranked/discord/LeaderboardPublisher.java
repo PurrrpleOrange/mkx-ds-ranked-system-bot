@@ -7,16 +7,16 @@ import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.repository.LeaderboardPublicationRepository;
 import com.mkx.ranked.repository.LeaderboardPublicationRepository.PendingPublication;
 import com.mkx.ranked.repository.LeaderboardPublicationRepository.PublicationPart;
-import com.mkx.ranked.service.LeaderboardService;
-import com.mkx.ranked.service.LeaderboardService.SeasonLeaderboard;
-import com.mkx.ranked.service.LeaderboardUpdateRequests;
-import com.mkx.ranked.service.SeasonService;
-import net.dv8tion.jda.api.JDA;
-import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.MessageEmbed;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
+import com.mkx.ranked.service.leaderboard.LeaderboardService.SeasonLeaderboard;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
+import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
+import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.requests.ErrorResponse;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
 import net.dv8tion.jda.api.utils.messages.MessageEditBuilder;
@@ -25,17 +25,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Instant;
+import java.util.function.Predicate;
 import java.util.List;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 @Component
 public class LeaderboardPublisher {
@@ -46,7 +46,7 @@ public class LeaderboardPublisher {
     private final long channelId;
     private final LeaderboardPublicationRepository publications;
     private final LeaderboardService leaderboardService;
-    private final SeasonService seasonService;
+    private final SeasonQueryService seasonQueries;
     private final AdminMessageFormatter formatter;
     private final AdminSeasonFormatter seasonFormatter;
     private final TaskScheduler scheduler;
@@ -56,7 +56,7 @@ public class LeaderboardPublisher {
             @Value("${discord.leaderboard-channel-id}") String channelId,
             LeaderboardPublicationRepository publications,
             LeaderboardService leaderboardService,
-            SeasonService seasonService,
+            SeasonQueryService seasonQueries,
             AdminMessageFormatter formatter,
             AdminSeasonFormatter seasonFormatter,
             TaskScheduler scheduler
@@ -65,7 +65,7 @@ public class LeaderboardPublisher {
         this.channelId = channelId.isBlank() ? 0 : Long.parseLong(channelId.strip());
         this.publications = publications;
         this.leaderboardService = leaderboardService;
-        this.seasonService = seasonService;
+        this.seasonQueries = seasonQueries;
         this.formatter = formatter;
         this.seasonFormatter = seasonFormatter;
         this.scheduler = scheduler;
@@ -112,7 +112,7 @@ public class LeaderboardPublisher {
             throw new IllegalStateException("Discord season announcement channel is unavailable: " + announcementChannelId);
         }
 
-        SeasonDto season = seasonService.getSeasonById(seasonId);
+        SeasonDto season = seasonQueries.getSeasonById(seasonId);
         MessageEmbed announcement = seasonFormatter.seasonActivatedAnnouncement(season);
         Long searchAfter = publication.announcementSearchAfterMessageId();
         if (searchAfter == null) {

@@ -1,15 +1,19 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.player;
 
-import com.mkx.ranked.model.PlayerEntity;
-import com.mkx.ranked.model.SeasonEntity;
-import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.model.dto.PlayerProfileDto;
 import com.mkx.ranked.model.dto.SeasonPlayerHistoryDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
+import com.mkx.ranked.model.PlayerEntity;
+import com.mkx.ranked.model.SeasonEntity;
+import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.repository.MatchRepository;
 import com.mkx.ranked.repository.PlayerRepository;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
 import com.mkx.ranked.repository.SeasonRepository;
+import com.mkx.ranked.service.leaderboard.LeaderboardService;
+import com.mkx.ranked.service.leaderboard.LeaderboardUpdateRequests;
+import com.mkx.ranked.service.season.SeasonHistoryService;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -28,7 +32,7 @@ class UnrankedPlayerBehaviorTest {
     void profileBeforeFirstMatchIsUnrankedWithoutLoadingLeaderboard() {
         PlayerRepository playerRepository = mock(PlayerRepository.class);
         SeasonPlayerRepository seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = mock(SeasonService.class);
+        SeasonQueryService seasonService = mock(SeasonQueryService.class);
         PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService, mock(LeaderboardUpdateRequests.class));
         PlayerEntity player = player(10L, 123L);
         SeasonEntity season = season(20L, SeasonStatus.ACTIVE);
@@ -50,13 +54,11 @@ class UnrankedPlayerBehaviorTest {
     void finishedSeasonKeepsRegisteredPlayerWithoutFinalRank() {
         SeasonRepository seasonRepository = mock(SeasonRepository.class);
         SeasonPlayerRepository seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = mock(SeasonService.class);
         LeaderboardService leaderboardService = mock(LeaderboardService.class);
         MatchRepository matchRepository = mock(MatchRepository.class);
         SeasonHistoryService service = new SeasonHistoryService(
                 seasonRepository,
                 seasonPlayerRepository,
-                seasonService,
                 leaderboardService,
                 matchRepository
         );

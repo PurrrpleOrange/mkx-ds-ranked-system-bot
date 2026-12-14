@@ -1,12 +1,13 @@
-package com.mkx.ranked.service;
+package com.mkx.ranked.service.leaderboard;
 
-import com.mkx.ranked.model.PlayerEntity;
-import com.mkx.ranked.model.SeasonEntity;
-import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.PageDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
+import com.mkx.ranked.model.PlayerEntity;
+import com.mkx.ranked.model.SeasonEntity;
+import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.repository.SeasonPlayerRepository;
+import com.mkx.ranked.service.season.SeasonQueryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -25,7 +26,7 @@ class LeaderboardServiceTest {
     @Test
     void activeLeaderboardPreservesRepositoryTieBreakOrderAndAssignsRanks() {
         SeasonPlayerRepository repository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = mock(SeasonService.class);
+        SeasonQueryService seasonService = mock(SeasonQueryService.class);
         LeaderboardService service = new LeaderboardService(repository, seasonService);
         SeasonEntity season = season(1L, SeasonStatus.ACTIVE);
         SeasonPlayerEntity higherGames = seasonPlayer(12L, 102L, season, null);
@@ -50,7 +51,7 @@ class LeaderboardServiceTest {
     @Test
     void emptyLeaderboardReturnsEmptyList() {
         SeasonPlayerRepository repository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = mock(SeasonService.class);
+        SeasonQueryService seasonService = mock(SeasonQueryService.class);
         LeaderboardService service = new LeaderboardService(repository, seasonService);
         SeasonEntity season = season(1L, SeasonStatus.ACTIVE);
         when(seasonService.getActiveSeasonEntity()).thenReturn(season);
@@ -62,7 +63,7 @@ class LeaderboardServiceTest {
     @Test
     void paginatedLeaderboardUsesPageOffsetAndRequestedSize() {
         SeasonPlayerRepository repository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = mock(SeasonService.class);
+        SeasonQueryService seasonService = mock(SeasonQueryService.class);
         LeaderboardService service = new LeaderboardService(repository, seasonService);
         SeasonEntity season = season(1L, SeasonStatus.ACTIVE);
         SeasonPlayerEntity third = seasonPlayer(13L, 103L, season, null);
@@ -84,7 +85,7 @@ class LeaderboardServiceTest {
     @Test
     void finishedLeaderboardUsesPersistedFinalRank() {
         SeasonPlayerRepository seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = mock(SeasonService.class);
+        SeasonQueryService seasonService = mock(SeasonQueryService.class);
         LeaderboardService service = new LeaderboardService(seasonPlayerRepository, seasonService);
         SeasonEntity season = season(1L, SeasonStatus.FINISHED);
         SeasonPlayerEntity second = seasonPlayer(12L, 102L, season, 2);
