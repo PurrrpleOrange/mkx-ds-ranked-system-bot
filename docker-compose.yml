@@ -25,6 +25,7 @@ services:
       DB_USERNAME: mkx
       DB_PASSWORD: ${DB_PASSWORD}
       DISCORD_TOKEN: ${DISCORD_TOKEN}
+      DISCORD_LEADERBOARD_CHANNEL_ID: "${DISCORD_LEADERBOARD_CHANNEL_ID:-}"
     depends_on:
       postgres:
         condition: service_healthy

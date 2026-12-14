@@ -8,6 +8,7 @@ import com.mkx.ranked.model.dto.AdminSeasonStatisticsDto;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.utils.MarkdownSanitizer;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.springframework.stereotype.Component;
 
@@ -108,7 +109,7 @@ public class AdminMessageFormatter {
                         season.name(),
                         formatDiscordTimestamp(season.plannedEndDate())
                 ))
-                .setFooter("Удачи в новом рейтинговом сезоне!")
+                .setFooter("Удачи в новом рейтинговом сезоне! · ID сезона " + season.id())
                 .build();
     }
 
@@ -279,17 +280,41 @@ public class AdminMessageFormatter {
             return List.of(heading + "\n\nТаблица лидеров пока пуста.");
         }
 
-        List<String> lines = new ArrayList<>();
-        for (LeaderboardEntryDto player : players) {
-            lines.add("%d. %s - %d (%d %s)".formatted(
-                    player.rank(),
-                    player.displayName(),
-                    player.rating(),
-                    player.gamesPlayed(),
-                    getGamesWord(player.gamesPlayed())
-            ));
-        }
+        List<String> lines = players.stream()
+                .map(player -> leaderboardLine(player, player.displayName()))
+                .toList();
         return splitLeaderboard(heading, lines);
+    }
+
+    public List<String> leaderboardPublication(
+            int seasonNumber,
+            boolean finished,
+            List<LeaderboardEntryDto> players
+    ) {
+        String title = (finished ? "Итоговые результаты сезона № " : "Текущий рейтинг сезона № ") + seasonNumber;
+        String heading = "🏆 **" + title + "**";
+        if (players.isEmpty()) {
+            return List.of(heading + "\n\nТаблица лидеров пуста.");
+        }
+
+        List<String> lines = players.stream()
+                .map(player -> leaderboardLine(player, MarkdownSanitizer.escape(singleLineName(player))))
+                .toList();
+        return splitLeaderboard(heading, lines);
+    }
+
+    private String singleLineName(LeaderboardEntryDto player) {
+        return player.displayName().replaceAll("\\R", " ");
+    }
+
+    private String leaderboardLine(LeaderboardEntryDto player, String displayName) {
+        return "%d. %s - %d (%d %s)".formatted(
+                player.rank(),
+                displayName,
+                player.rating(),
+                player.gamesPlayed(),
+                getGamesWord(player.gamesPlayed())
+        );
     }
 
     private List<String> splitLeaderboard(String heading, List<String> lines) {

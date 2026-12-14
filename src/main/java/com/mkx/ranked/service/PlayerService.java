@@ -27,15 +27,18 @@ public class PlayerService {
     private final PlayerRepository playerRepository;
     private final SeasonPlayerRepository seasonPlayerRepository;
     private final SeasonService seasonService;
+    private final LeaderboardUpdateRequests leaderboardUpdates;
 
     public PlayerService(
             PlayerRepository playerRepository,
             SeasonPlayerRepository seasonPlayerRepository,
-            SeasonService seasonService
+            SeasonService seasonService,
+            LeaderboardUpdateRequests leaderboardUpdates
     ) {
         this.playerRepository = playerRepository;
         this.seasonPlayerRepository = seasonPlayerRepository;
         this.seasonService = seasonService;
+        this.leaderboardUpdates = leaderboardUpdates;
     }
 
     @Transactional(readOnly = true)
@@ -106,6 +109,9 @@ public class PlayerService {
                 .orElseThrow(() -> new PlayerNotRegisteredException(discordId));
         participant.removeFromSeason(administratorDiscordId);
         seasonPlayerRepository.save(participant);
+        if (participant.getGamesPlayed() > 0) {
+            leaderboardUpdates.request(seasonId);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -127,6 +133,9 @@ public class PlayerService {
                 .orElseThrow(() -> new PlayerNotRegisteredException(discordId));
         participant.restoreToSeason();
         seasonPlayerRepository.save(participant);
+        if (participant.getGamesPlayed() > 0) {
+            leaderboardUpdates.request(seasonId);
+        }
     }
 
     private PlayerEntity findPlayerByDiscordId(long discordId) {

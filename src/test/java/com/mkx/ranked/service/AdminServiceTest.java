@@ -55,9 +55,9 @@ class AdminServiceTest {
     @Test
     void activatesSeasonByNumberThroughLifecycleService() {
         SeasonDto expected = season(8, SeasonStatus.ACTIVE);
-        when(seasonService.activateSeasonByNumber(8)).thenReturn(expected);
+        when(seasonService.activateSeasonByNumber(8, 789L)).thenReturn(expected);
 
-        assertSame(expected, service.activateSeason(8));
+        assertSame(expected, service.activateSeason(8, 789L));
     }
 
     @Test

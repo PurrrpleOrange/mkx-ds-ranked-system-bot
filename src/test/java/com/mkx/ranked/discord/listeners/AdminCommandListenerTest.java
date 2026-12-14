@@ -3,6 +3,7 @@ package com.mkx.ranked.discord.listeners;
 import com.mkx.ranked.discord.DiscordErrorMessageMapper;
 import com.mkx.ranked.discord.formatter.AdminMessageFormatter;
 import com.mkx.ranked.service.AdminService;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
@@ -151,6 +152,23 @@ class AdminCommandListenerTest {
             verify(event).reply("Сезон изменился. Откройте восстановление игрока заново через `/admin`.");
         }
         verify(service, never()).restorePlayerToSeason(anyLong(), anyLong());
+    }
+
+    @Test
+    void activationQueuesTheAnnouncementForTheChannelWhereTheAdminActivatedTheSeason() {
+        AdminService service = mock(AdminService.class);
+        var listener = new AdminCommandListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
+        var event = mock(ModalInteractionEvent.class, RETURNS_DEEP_STUBS);
+        when(event.getModalId()).thenReturn("admin:modal:season_activate");
+        when(event.getMember().hasPermission(Permission.ADMINISTRATOR)).thenReturn(true);
+        when(event.getValue("season_number").getAsString()).thenReturn("7");
+        when(event.getChannel().getIdLong()).thenReturn(789L);
+        when(service.activateSeason(7, 789L)).thenReturn(new SeasonDto(1L, 7, "Season", SeasonStatus.ACTIVE, null, null, null));
+
+        listener.onModalInteraction(event);
+
+        verify(service).activateSeason(7, 789L);
+        verify(event.reply("Сезон #7 активирован. Объявление будет опубликовано в этом канале.")).setEphemeral(true);
     }
 
     @Test

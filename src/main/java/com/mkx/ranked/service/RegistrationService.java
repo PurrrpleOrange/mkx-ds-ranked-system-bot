@@ -24,15 +24,18 @@ public class RegistrationService {
     private final PlayerRepository playerRepository;
     private final SeasonPlayerRepository seasonPlayerRepository;
     private final SeasonService seasonService;
+    private final LeaderboardUpdateRequests leaderboardUpdates;
 
     public RegistrationService(
             PlayerRepository playerRepository,
             SeasonPlayerRepository seasonPlayerRepository,
-            SeasonService seasonService
+            SeasonService seasonService,
+            LeaderboardUpdateRequests leaderboardUpdates
     ) {
         this.playerRepository = playerRepository;
         this.seasonPlayerRepository = seasonPlayerRepository;
         this.seasonService = seasonService;
+        this.leaderboardUpdates = leaderboardUpdates;
     }
 
     @Transactional(readOnly = true)
@@ -129,6 +132,9 @@ public class RegistrationService {
                 throw duplicateDisplayName(displayName);
             }
             throw exception;
+        }
+        if (seasonPlayer.getGamesPlayed() > 0) {
+            leaderboardUpdates.request(season.getId());
         }
         return toResult(player, seasonPlayer, season);
     }

@@ -25,13 +25,16 @@ public class SeasonService {
 
     private final SeasonRepository seasonRepository;
     private final SeasonPlayerRepository seasonPlayerRepository;
+    private final LeaderboardUpdateRequests leaderboardUpdates;
 
     public SeasonService(
             SeasonRepository seasonRepository,
-            SeasonPlayerRepository seasonPlayerRepository
+            SeasonPlayerRepository seasonPlayerRepository,
+            LeaderboardUpdateRequests leaderboardUpdates
     ) {
         this.seasonRepository = seasonRepository;
         this.seasonPlayerRepository = seasonPlayerRepository;
+        this.leaderboardUpdates = leaderboardUpdates;
     }
 
     @Transactional(readOnly = true)
@@ -114,14 +117,14 @@ public class SeasonService {
     public SeasonDto activateSeason(long seasonId) {
         SeasonEntity season = seasonRepository.findByIdForUpdate(seasonId)
                 .orElseThrow(() -> new SeasonNotFoundException(seasonId));
-        return activateSeason(season);
+        return activateSeason(season, null);
     }
 
     @Transactional
-    public SeasonDto activateSeasonByNumber(Integer seasonNumber) {
+    public SeasonDto activateSeasonByNumber(Integer seasonNumber, long announcementChannelId) {
         SeasonEntity season = seasonRepository.findBySeasonNumberForUpdate(seasonNumber)
                 .orElseThrow(() -> new SeasonNotFoundException(seasonNumber));
-        return activateSeason(season);
+        return activateSeason(season, announcementChannelId);
     }
 
     @Transactional
@@ -163,6 +166,7 @@ public class SeasonService {
         } catch (DataIntegrityViolationException exception) {
             throw duplicateSeasonNumber(normalizedSeasonNumber);
         }
+        leaderboardUpdates.request(saved.getId());
         log.info("SEASON SUCCESS: updated information for season #{}", currentSeason.getSeasonNumber());
         return toDto(saved);
     }
@@ -213,7 +217,7 @@ public class SeasonService {
         );
     }
 
-    private SeasonDto activateSeason(SeasonEntity season) {
+    private SeasonDto activateSeason(SeasonEntity season, Long announcementChannelId) {
         if (season.getStatus() != SeasonStatus.CREATED) {
             throw new BusinessException("Only CREATED seasons can be activated.");
         }
@@ -231,6 +235,7 @@ public class SeasonService {
         } catch (DataIntegrityViolationException exception) {
             throw new BusinessException("There is already an active ranked season.");
         }
+        leaderboardUpdates.request(saved.getId(), announcementChannelId);
         log.info("SEASON SUCCESS: activated season #{}", saved.getSeasonNumber());
         return toDto(saved);
     }
@@ -272,6 +277,7 @@ public class SeasonService {
         seasonPlayerRepository.saveAll(standings);
         SeasonEntity saved = seasonRepository.save(season);
 
+        leaderboardUpdates.request(saved.getId());
         log.info("SEASON SUCCESS: finished season #{}", saved.getSeasonNumber());
         return toDto(saved);
     }

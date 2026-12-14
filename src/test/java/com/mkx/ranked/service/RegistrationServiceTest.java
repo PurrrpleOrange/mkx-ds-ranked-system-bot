@@ -40,7 +40,7 @@ class RegistrationServiceTest {
         playerRepository = mock(PlayerRepository.class);
         seasonPlayerRepository = mock(SeasonPlayerRepository.class);
         seasonService = mock(SeasonService.class);
-        service = new RegistrationService(playerRepository, seasonPlayerRepository, seasonService);
+        service = new RegistrationService(playerRepository, seasonPlayerRepository, seasonService, mock(LeaderboardUpdateRequests.class));
 
         activeSeason = mock(SeasonEntity.class);
         when(activeSeason.getId()).thenReturn(10L);

@@ -29,7 +29,7 @@ class UnrankedPlayerBehaviorTest {
         PlayerRepository playerRepository = mock(PlayerRepository.class);
         SeasonPlayerRepository seasonPlayerRepository = mock(SeasonPlayerRepository.class);
         SeasonService seasonService = mock(SeasonService.class);
-        PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService);
+        PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService, mock(LeaderboardUpdateRequests.class));
         PlayerEntity player = player(10L, 123L);
         SeasonEntity season = season(20L, SeasonStatus.ACTIVE);
         SeasonPlayerEntity participation = participation(player, season);

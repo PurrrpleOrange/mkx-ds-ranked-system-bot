@@ -27,7 +27,8 @@ class PlayerServiceTest {
         PlayerService service = new PlayerService(
                 playerRepository,
                 mock(SeasonPlayerRepository.class),
-                mock(SeasonService.class)
+                mock(SeasonService.class),
+                mock(LeaderboardUpdateRequests.class)
         );
         when(playerRepository.findByDiscordId(999L)).thenReturn(Optional.empty());
 
@@ -39,7 +40,7 @@ class PlayerServiceTest {
         PlayerRepository playerRepository = mock(PlayerRepository.class);
         SeasonPlayerRepository seasonPlayerRepository = mock(SeasonPlayerRepository.class);
         SeasonService seasonService = mock(SeasonService.class);
-        PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService);
+        PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService, mock(LeaderboardUpdateRequests.class));
 
         PlayerEntity player = new PlayerEntity(123L, "discord-name");
         ReflectionTestUtils.setField(player, "id", 10L);
@@ -71,7 +72,7 @@ class PlayerServiceTest {
         PlayerRepository playerRepository = mock(PlayerRepository.class);
         SeasonPlayerRepository seasonPlayerRepository = mock(SeasonPlayerRepository.class);
         SeasonService seasonService = mock(SeasonService.class);
-        PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService);
+        PlayerService service = new PlayerService(playerRepository, seasonPlayerRepository, seasonService, mock(LeaderboardUpdateRequests.class));
         SeasonEntity season = new SeasonEntity(9, "Season 9", null);
         PlayerEntity firstPlayer = new PlayerEntity(11L, "first-discord");
         PlayerEntity secondPlayer = new PlayerEntity(22L, "second-discord");

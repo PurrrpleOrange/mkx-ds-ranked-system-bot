@@ -42,7 +42,7 @@ class SeasonHistoryServiceTest {
     void setUp() {
         seasonRepository = mock(SeasonRepository.class);
         seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        SeasonService seasonService = new SeasonService(seasonRepository, seasonPlayerRepository);
+        SeasonService seasonService = new SeasonService(seasonRepository, seasonPlayerRepository, mock(LeaderboardUpdateRequests.class));
         leaderboardService = mock(LeaderboardService.class);
         matchRepository = mock(MatchRepository.class);
         service = new SeasonHistoryService(

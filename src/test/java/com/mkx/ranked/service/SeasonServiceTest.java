@@ -37,7 +37,7 @@ class SeasonServiceTest {
     void setUp() {
         seasonRepository = mock(SeasonRepository.class);
         seasonPlayerRepository = mock(SeasonPlayerRepository.class);
-        service = new SeasonService(seasonRepository, seasonPlayerRepository);
+        service = new SeasonService(seasonRepository, seasonPlayerRepository, mock(LeaderboardUpdateRequests.class));
     }
 
     @Test

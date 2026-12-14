@@ -360,8 +360,11 @@ public class AdminCommandListener extends ListenerAdapter {
 
     private void activateSeason(ModalInteractionEvent event) {
         int seasonNumber = parsePositiveInt(requireModalValue(event, "season_number"), "Номер сезона");
-        SeasonDto season = adminService.activateSeason(seasonNumber);
-        event.replyEmbeds(formatter.seasonActivatedAnnouncement(season)).setEphemeral(false).queue();
+        SeasonDto season = adminService.activateSeason(seasonNumber, event.getChannel().getIdLong());
+        event.reply("Сезон #%d активирован. Объявление будет опубликовано в этом канале."
+                        .formatted(season.seasonNumber()))
+                .setEphemeral(true)
+                .queue();
     }
 
     private void finishSeason(IReplyCallback event) {

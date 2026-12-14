@@ -25,9 +25,9 @@ class PlayerRemovalServiceTest {
     private final SeasonPlayerRepository participants = mock(SeasonPlayerRepository.class);
     private final MatchRepository matches = mock(MatchRepository.class);
     private final SeasonService seasons = mock(SeasonService.class);
-    private final PlayerService playerService = new PlayerService(players, participants, seasons);
-    private final MatchService matchService = new MatchService(players, participants, matches, seasons);
-    private final RegistrationService registrationService = new RegistrationService(players, participants, seasons);
+    private final PlayerService playerService = new PlayerService(players, participants, seasons, mock(LeaderboardUpdateRequests.class));
+    private final MatchService matchService = new MatchService(players, participants, matches, seasons, mock(LeaderboardUpdateRequests.class));
+    private final RegistrationService registrationService = new RegistrationService(players, participants, seasons, mock(LeaderboardUpdateRequests.class));
     private final SeasonEntity season = new SeasonEntity(1, "Season", null);
     private final PlayerEntity player = new PlayerEntity(11L, "player");
     private final PlayerEntity opponent = new PlayerEntity(22L, "opponent");

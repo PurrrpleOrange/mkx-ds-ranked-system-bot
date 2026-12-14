@@ -5,6 +5,7 @@ import com.mkx.ranked.model.SeasonEntity;
 import com.mkx.ranked.model.SeasonPlayerEntity;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.PageDto;
+import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.RankTier;
 import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.exception.BusinessException;
@@ -45,6 +46,15 @@ public class LeaderboardService {
     public List<LeaderboardEntryDto> getLeaderboardForSeason(long seasonId) {
         SeasonEntity season = seasonService.getSeasonEntityById(seasonId);
         return getLeaderboardForSeason(season);
+    }
+
+    @Transactional(readOnly = true)
+    public SeasonLeaderboard getSeasonLeaderboard(long seasonId) {
+        SeasonEntity season = seasonService.getSeasonEntityById(seasonId);
+        return new SeasonLeaderboard(seasonService.toDto(season), getLeaderboardForSeason(season));
+    }
+
+    public record SeasonLeaderboard(SeasonDto season, List<LeaderboardEntryDto> entries) {
     }
 
     private PageDto<LeaderboardEntryDto> getLeaderboardForSeason(SeasonEntity season, int page, int pageSize) {
