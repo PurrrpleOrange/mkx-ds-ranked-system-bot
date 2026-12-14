@@ -48,3 +48,4 @@ application-local.properties
 
 *.backup
 *.backup.gz
+*.dump
