@@ -1,36 +1,36 @@
-package com.mkx.ranked.discord.formatter;
+package com.mkx.ranked.discord.formatter.common;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-final class DiscordTableFormatter {
+public final class DiscordTableFormatter {
 
     private static final Pattern ANSI_ESCAPE_SEQUENCE = Pattern.compile("\\u001B\\[[0-9;]*m");
 
-    enum Alignment {
+    public enum Alignment {
         LEFT,
         RIGHT
     }
 
-    record Column(String title, Alignment alignment) {
+    public record Column(String title, Alignment alignment) {
 
-        static Column left(String title) {
+        public static Column left(String title) {
             return new Column(title, Alignment.LEFT);
         }
 
-        static Column right(String title) {
+        public static Column right(String title) {
             return new Column(title, Alignment.RIGHT);
         }
     }
 
-    record Group(String label, List<List<String>> rows) {
+    public record Group(String label, List<List<String>> rows) {
     }
 
     private DiscordTableFormatter() {
     }
 
-    static List<String> render(
+    public static List<String> render(
             String heading,
             String intro,
             List<Column> columns,
@@ -46,7 +46,7 @@ final class DiscordTableFormatter {
         );
     }
 
-    static List<String> renderAnsi(
+    public static List<String> renderAnsi(
             String heading,
             String intro,
             List<Column> columns,
@@ -58,7 +58,7 @@ final class DiscordTableFormatter {
                 .toList();
     }
 
-    static List<String> renderGrouped(
+    public static List<String> renderGrouped(
             String heading,
             String intro,
             List<Column> columns,

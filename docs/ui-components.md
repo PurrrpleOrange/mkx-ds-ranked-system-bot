@@ -9,7 +9,7 @@
 | `modal:register_user` | modal | регистрация в активном сезоне; `RankedCommandListener` |
 | `btn:report_match` | button | открывает выбор соперника |
 | `select:opponent_report` | user select | открывает modal счёта |
-| `modal:report_match:{opponentId}` | modal | валидирует preview и публикует подтверждение; `ModalInteractionListener` |
+| `modal:report_match:{opponentId}` | modal | валидирует preview и публикует подтверждение; `RankedMatchReportHandler` |
 | `confirm_match:{reporterId}:{opponentId}:{reporterScore}:{opponentScore}` | button | подтверждение только соперником; `MatchConfirmationListener` |
 | `reject_match:{reporterId}:{opponentId}` | button | отклонение любым участником; `MatchConfirmationListener` |
 | `btn:match_history` | button | выбор вида истории |
@@ -20,7 +20,7 @@
 | `btn:edit_profile` | button | modal сезонного display name |
 | `modal:edit_profile` | modal | сохраняет сезонный display name |
 
-`RankedCommandListener` обрабатывает все перечисленные компоненты, кроме match report modal и финальных confirm/reject buttons.
+`RankedCommandListener` обрабатывает все перечисленные компоненты, с делегированием профильным обработчикам, кроме финальных confirm/reject buttons (MatchConfirmationListener).
 
 ## Актуальная административная панель
 

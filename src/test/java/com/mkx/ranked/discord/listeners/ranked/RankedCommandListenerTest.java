@@ -1,10 +1,13 @@
-package com.mkx.ranked.discord.listeners;
+package com.mkx.ranked.discord.listeners.ranked;
 
 import com.mkx.ranked.discord.DiscordErrorMessageMapper;
-import com.mkx.ranked.discord.formatter.RankedMessageFormatter;
+import com.mkx.ranked.discord.formatter.ranked.RankedMessageFormatter;
+import com.mkx.ranked.discord.formatter.ranked.RankedMatchFormatter;
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.exception.PlayerNotRegisteredException;
-import com.mkx.ranked.model.dto.MatchHistoryEntryDto;
+import com.mkx.ranked.model.dto.MatchReportPreviewDto;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
+import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import com.mkx.ranked.model.dto.PlayerProfileDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
@@ -57,12 +60,11 @@ class RankedCommandListenerTest {
         formatter = mock(RankedMessageFormatter.class);
         errorMessageMapper = mock(DiscordErrorMessageMapper.class);
         listener = new RankedCommandListener(
-                playerService,
                 registrationService,
-                leaderboardService,
-                matchService,
-                formatter,
-                errorMessageMapper
+                errorMessageMapper,
+                new RankedProfileHandler(playerService, registrationService, formatter),
+                new RankedStatisticsHandler(leaderboardService, matchService, formatter),
+                new RankedMatchReportHandler(playerService, matchService, new RankedMatchFormatter())
         );
     }
 
@@ -170,6 +172,49 @@ class RankedCommandListenerTest {
         verify(matchService, never()).getFullMatchHistory(anyLong());
     }
 
+
+    @Test
+    void submittedReportUsesExistingConfirmationAndRejectionIds() {
+        var event = mock(ModalInteractionEvent.class, RETURNS_DEEP_STUBS);
+        when(event.getModalId()).thenReturn("modal:report_match:22");
+        when(event.getUser().getIdLong()).thenReturn(11L);
+        ModalMapping myScore = mock(ModalMapping.class);
+        ModalMapping opponentScore = mock(ModalMapping.class);
+        when(event.getValue("my_score_input")).thenReturn(myScore);
+        when(event.getValue("opponent_score_input")).thenReturn(opponentScore);
+        when(myScore.getAsString()).thenReturn("5");
+        when(opponentScore.getAsString()).thenReturn("2");
+        var preview = new MatchReportPreviewDto(11L, 22L, "Scorpion", "Sub-Zero", 5, 2);
+        when(matchService.prepareMatchReport(11L, 22L, 5, 2)).thenReturn(preview);
+
+        listener.onModalInteraction(event);
+
+        var embed = new RankedMatchFormatter().matchReportConfirmation(preview);
+        ArgumentCaptor<ActionRow> row = ArgumentCaptor.forClass(ActionRow.class);
+        verify(event.replyEmbeds(embed)).setComponents(row.capture());
+        assertEquals(List.of("confirm_match:11:22:5:2", "reject_match:11:22"),
+                row.getValue().getComponents().stream()
+                        .map(component -> ((Button) component).getCustomId()).toList());
+        verify(matchService).prepareMatchReport(11L, 22L, 5, 2);
+    }
+
+    @Test
+    void submittedReportRejectsNonNumericScoreBeforeCallingService() {
+        var event = mock(ModalInteractionEvent.class, RETURNS_DEEP_STUBS);
+        when(event.getModalId()).thenReturn("modal:report_match:22");
+        ModalMapping myScore = mock(ModalMapping.class);
+        ModalMapping opponentScore = mock(ModalMapping.class);
+        when(event.getValue("my_score_input")).thenReturn(myScore);
+        when(event.getValue("opponent_score_input")).thenReturn(opponentScore);
+        when(myScore.getAsString()).thenReturn("x");
+        when(opponentScore.getAsString()).thenReturn("2");
+
+        listener.onModalInteraction(event);
+
+        verify(event).reply("Счет должен быть указан целыми числами.");
+        verify(matchService, never()).prepareMatchReport(anyLong(), anyLong(),
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+    }
     private ButtonInteractionEvent buttonEvent(String componentId) {
         ButtonInteractionEvent event = mock(ButtonInteractionEvent.class, RETURNS_DEEP_STUBS);
         when(event.getComponentId()).thenReturn(componentId);

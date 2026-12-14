@@ -1,6 +1,7 @@
 package com.mkx.ranked.discord;
 
-import com.mkx.ranked.discord.formatter.AdminMessageFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminMessageFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminSeasonFormatter;
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
@@ -57,8 +58,9 @@ class LeaderboardPublisherTest {
     private final LeaderboardService leaderboardService = mock(LeaderboardService.class);
     private final SeasonService seasonService = mock(SeasonService.class);
     private final AdminMessageFormatter formatter = new AdminMessageFormatter();
+    private final AdminSeasonFormatter seasonFormatter = new AdminSeasonFormatter();
     private final LeaderboardPublisher publisher = new LeaderboardPublisher(
-            jda, "123", publications, leaderboardService, seasonService, formatter, mock(TaskScheduler.class)
+            jda, "123", publications, leaderboardService, seasonService, formatter, seasonFormatter, mock(TaskScheduler.class)
     );
 
     @BeforeEach
@@ -121,10 +123,10 @@ class LeaderboardPublisherTest {
         when(earlierAnnouncement.getIdLong()).thenReturn(450L);
         SelfUser bot = jda.getSelfUser();
         when(earlierAnnouncement.getAuthor()).thenReturn(bot);
-        when(earlierAnnouncement.getEmbeds()).thenReturn(List.of(formatter.seasonActivatedAnnouncement(season)));
+        when(earlierAnnouncement.getEmbeds()).thenReturn(List.of(seasonFormatter.seasonActivatedAnnouncement(season)));
         when(iterator.next()).thenReturn(earlierAnnouncement);
         var disabledPublisher = new LeaderboardPublisher(
-                jda, "", publications, leaderboardService, seasonService, formatter, mock(TaskScheduler.class)
+                jda, "", publications, leaderboardService, seasonService, formatter, seasonFormatter, mock(TaskScheduler.class)
         );
 
         disabledPublisher.publishPending();

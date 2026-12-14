@@ -1,7 +1,7 @@
-package com.mkx.ranked.discord.listeners;
+package com.mkx.ranked.discord.listeners.ranked;
 
 import com.mkx.ranked.discord.DiscordErrorMessageMapper;
-import com.mkx.ranked.discord.formatter.RankedMessageFormatter;
+import com.mkx.ranked.discord.formatter.ranked.RankedMatchFormatter;
 import com.mkx.ranked.exception.BusinessException;
 import com.mkx.ranked.model.dto.MatchResult;
 import com.mkx.ranked.service.MatchService;
@@ -23,7 +23,7 @@ public class MatchConfirmationListener extends ListenerAdapter {
     private static final Logger log = LoggerFactory.getLogger(MatchConfirmationListener.class);
 
     private final MatchService matchService;
-    private final RankedMessageFormatter formatter;
+    private final RankedMatchFormatter formatter;
     private final DiscordErrorMessageMapper errorMessageMapper;
     private final ConcurrentMap<Long, Instant> handledConfirmationMessages = new ConcurrentHashMap<>();
 
@@ -31,7 +31,7 @@ public class MatchConfirmationListener extends ListenerAdapter {
 
     public MatchConfirmationListener(
             MatchService matchService,
-            RankedMessageFormatter formatter,
+            RankedMatchFormatter formatter,
             DiscordErrorMessageMapper errorMessageMapper
     ) {
         this.matchService = matchService;

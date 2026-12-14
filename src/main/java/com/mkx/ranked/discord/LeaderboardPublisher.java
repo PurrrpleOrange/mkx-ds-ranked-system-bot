@@ -1,6 +1,7 @@
 package com.mkx.ranked.discord;
 
-import com.mkx.ranked.discord.formatter.AdminMessageFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminMessageFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminSeasonFormatter;
 import com.mkx.ranked.model.dto.SeasonDto;
 import com.mkx.ranked.model.enums.SeasonStatus;
 import com.mkx.ranked.repository.LeaderboardPublicationRepository;
@@ -47,6 +48,7 @@ public class LeaderboardPublisher {
     private final LeaderboardService leaderboardService;
     private final SeasonService seasonService;
     private final AdminMessageFormatter formatter;
+    private final AdminSeasonFormatter seasonFormatter;
     private final TaskScheduler scheduler;
 
     public LeaderboardPublisher(
@@ -56,6 +58,7 @@ public class LeaderboardPublisher {
             LeaderboardService leaderboardService,
             SeasonService seasonService,
             AdminMessageFormatter formatter,
+            AdminSeasonFormatter seasonFormatter,
             TaskScheduler scheduler
     ) {
         this.jda = jda;
@@ -64,6 +67,7 @@ public class LeaderboardPublisher {
         this.leaderboardService = leaderboardService;
         this.seasonService = seasonService;
         this.formatter = formatter;
+        this.seasonFormatter = seasonFormatter;
         this.scheduler = scheduler;
     }
 
@@ -109,7 +113,7 @@ public class LeaderboardPublisher {
         }
 
         SeasonDto season = seasonService.getSeasonById(seasonId);
-        MessageEmbed announcement = formatter.seasonActivatedAnnouncement(season);
+        MessageEmbed announcement = seasonFormatter.seasonActivatedAnnouncement(season);
         Long searchAfter = publication.announcementSearchAfterMessageId();
         if (searchAfter == null) {
             publications.beginAnnouncement(seasonId, channel.getLatestMessageIdLong());

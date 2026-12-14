@@ -1,4 +1,4 @@
-package com.mkx.ranked.discord.formatter;
+package com.mkx.ranked.discord.formatter.ranked;
 
 import com.mkx.ranked.model.dto.LeaderboardEntryDto;
 import com.mkx.ranked.model.dto.MatchHistoryEntryDto;
@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RankedMessageFormatterTest {
 
     private final RankedMessageFormatter formatter = new RankedMessageFormatter();
+    private final RankedMatchFormatter matchFormatter = new RankedMatchFormatter();
 
     @Test
     void removedPlayerSeesAdministratorMentionRestrictionsAndSavedStatistics() {
@@ -58,9 +59,9 @@ class RankedMessageFormatterTest {
 
         assertEquals(informationColor, formatter.rankedMenu(profile).getColor());
         assertEquals(informationColor, formatter.registrationCompleted(registration).getColor());
-        assertEquals(informationColor, formatter.matchReportConfirmation(preview).getColor());
-        assertEquals(Color.GREEN, formatter.matchRegistered(confirmed, 22L).getColor());
-        assertEquals(Color.RED, formatter.matchRejected(11L, 22L, 22L).getColor());
+        assertEquals(informationColor, matchFormatter.matchReportConfirmation(preview).getColor());
+        assertEquals(Color.GREEN, matchFormatter.matchRegistered(confirmed, 22L).getColor());
+        assertEquals(Color.RED, matchFormatter.matchRejected(11L, 22L, 22L).getColor());
     }
 
     @Test

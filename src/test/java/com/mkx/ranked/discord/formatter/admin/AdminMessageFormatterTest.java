@@ -1,4 +1,4 @@
-package com.mkx.ranked.discord.formatter;
+package com.mkx.ranked.discord.formatter.admin;
 
 import com.mkx.ranked.model.dto.AdminMatchDto;
 import com.mkx.ranked.model.dto.AdminPlayerDto;
@@ -21,6 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AdminMessageFormatterTest {
 
     private final AdminMessageFormatter formatter = new AdminMessageFormatter();
+    private final AdminSeasonFormatter seasonFormatter = new AdminSeasonFormatter();
+    private final AdminMatchFormatter matchFormatter = new AdminMatchFormatter();
+    private final AdminPlayerFormatter playerFormatter = new AdminPlayerFormatter();
 
     @Test
     void allInformationalAdminEmbedsUseTurquoise() {
@@ -53,21 +56,21 @@ class AdminMessageFormatterTest {
         );
 
         assertEquals(informationColor, formatter.adminMenu().getColor());
-        assertEquals(informationColor, formatter.seasonManagementMenu().getColor());
-        assertEquals(informationColor, formatter.matchManagementMenu().getColor());
-        assertEquals(informationColor, formatter.playerManagementMenu().getColor());
-        assertEquals(informationColor, formatter.seasonInfo(season).getColor());
-        assertEquals(informationColor, formatter.matchInfo(match).getColor());
-        assertEquals(informationColor, formatter.playerInfo(player).getColor());
-        assertEquals(informationColor, formatter.seasonList(List.of(season)).get(0).getColor());
-        assertEquals(informationColor, formatter.seasonActivatedAnnouncement(season).getColor());
-        assertEquals(informationColor, formatter.seasonFinishedAnnouncement(season).getColor());
-        assertEquals(informationColor, formatter.previousSeasonStatistics(statistics).getColor());
+        assertEquals(informationColor, seasonFormatter.seasonManagementMenu().getColor());
+        assertEquals(informationColor, matchFormatter.matchManagementMenu().getColor());
+        assertEquals(informationColor, playerFormatter.playerManagementMenu().getColor());
+        assertEquals(informationColor, seasonFormatter.seasonInfo(season).getColor());
+        assertEquals(informationColor, matchFormatter.matchInfo(match).getColor());
+        assertEquals(informationColor, playerFormatter.playerInfo(player).getColor());
+        assertEquals(informationColor, seasonFormatter.seasonList(List.of(season)).get(0).getColor());
+        assertEquals(informationColor, seasonFormatter.seasonActivatedAnnouncement(season).getColor());
+        assertEquals(informationColor, seasonFormatter.seasonFinishedAnnouncement(season).getColor());
+        assertEquals(informationColor, seasonFormatter.previousSeasonStatistics(statistics).getColor());
     }
 
     @Test
     void seasonListContainsIdsNumbersStatusesAndNames() {
-        List<MessageEmbed> embeds = formatter.seasonList(List.of(
+        List<MessageEmbed> embeds = seasonFormatter.seasonList(List.of(
                 season(90L, 9, SeasonStatus.ACTIVE),
                 season(80L, 8, SeasonStatus.FINISHED)
         ));
@@ -90,8 +93,8 @@ class AdminMessageFormatterTest {
     void lifecycleAnnouncementsExplainRegistrationAndSeasonCompletion() {
         SeasonDto season = season(90L, 9, SeasonStatus.ACTIVE);
 
-        String activated = formatter.seasonActivatedAnnouncement(season).getDescription();
-        String finished = formatter.seasonFinishedAnnouncement(season).getDescription();
+        String activated = seasonFormatter.seasonActivatedAnnouncement(season).getDescription();
+        String finished = seasonFormatter.seasonFinishedAnnouncement(season).getDescription();
 
         assertTrue(activated.contains("/ranked"));
         assertTrue(activated.contains("Регистрация выполняется заново"));
@@ -117,7 +120,7 @@ class AdminMessageFormatterTest {
         );
 
         String published = String.join("", leaderboard);
-        String statisticsDescription = formatter.previousSeasonStatistics(statistics).getDescription();
+        String statisticsDescription = seasonFormatter.previousSeasonStatistics(statistics).getDescription();
 
         assertEquals(1, leaderboard.size());
         assertTrue(published.startsWith("🏆 **Актуальный рейтинг** 4 **сезона**"));
@@ -131,9 +134,9 @@ class AdminMessageFormatterTest {
     @Test
     void managementMenusContainShortGuidesForTheirActions() {
         String root = formatter.adminMenu().getDescription();
-        String seasons = formatter.seasonManagementMenu().getDescription();
-        String matches = formatter.matchManagementMenu().getDescription();
-        String players = formatter.playerManagementMenu().getDescription();
+        String seasons = seasonFormatter.seasonManagementMenu().getDescription();
+        String matches = matchFormatter.matchManagementMenu().getDescription();
+        String players = playerFormatter.playerManagementMenu().getDescription();
 
         assertTrue(root.contains("Опубликовать рейтинг"));
         assertTrue(root.contains("Управление сезонами"));
@@ -148,7 +151,7 @@ class AdminMessageFormatterTest {
 
     @Test
     void registeredPlayerListContainsPlayersWithoutGames() {
-        List<String> messages = formatter.registeredPlayers(List.of(
+        List<String> messages = playerFormatter.registeredPlayers(List.of(
                 new AdminRegisteredPlayerDto(1L, 11L, "discord-one", "Noob", 1000, 0),
                 new AdminRegisteredPlayerDto(22L, 22L, "d2", "Veteran", 1250, 8)
         ));
@@ -177,7 +180,7 @@ class AdminMessageFormatterTest {
             ));
         }
 
-        List<String> messages = formatter.registeredPlayers(players);
+        List<String> messages = playerFormatter.registeredPlayers(players);
 
         assertTrue(messages.size() > 1);
         assertTrue(messages.stream().allMatch(message -> message.contains("```text\n")));

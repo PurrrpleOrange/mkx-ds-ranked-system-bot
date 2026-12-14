@@ -1,9 +1,8 @@
 package com.mkx.ranked.config;
 
-import com.mkx.ranked.discord.listeners.AdminCommandListener;
-import com.mkx.ranked.discord.listeners.MatchConfirmationListener;
-import com.mkx.ranked.discord.listeners.ModalInteractionListener;
-import com.mkx.ranked.discord.listeners.RankedCommandListener;
+import com.mkx.ranked.discord.listeners.admin.AdminCommandListener;
+import com.mkx.ranked.discord.listeners.ranked.MatchConfirmationListener;
+import com.mkx.ranked.discord.listeners.ranked.RankedCommandListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.Permission;
@@ -22,7 +21,6 @@ public class DiscordConfig {
             @Value("${discord.token}") String token,
             RankedCommandListener rankedCommandListener,
             AdminCommandListener adminCommandListener,
-            ModalInteractionListener modalInteractionListener,
             MatchConfirmationListener matchConfirmationListener
     ) throws InterruptedException {
 
@@ -34,7 +32,6 @@ public class DiscordConfig {
                 .addEventListeners(
                         rankedCommandListener,
                         adminCommandListener,
-                        modalInteractionListener,
                         matchConfirmationListener
                 )
                 .build()

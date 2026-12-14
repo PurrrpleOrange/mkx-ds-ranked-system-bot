@@ -37,19 +37,29 @@ PostgreSQL
 
 ## Discord-слой
 
-JDA направляет события четырём специализированным listener’ам:
+Java-пакеты Discord-слоя:
+
+- `discord.listeners.admin` — административное меню и обработчики сезонов, матчей и игроков.
+- `discord.listeners.ranked` — меню игрока, профиль, статистика, внесение и подтверждение матчей.
+- `discord.listeners.common` — общие функции чтения форм и отправки ответов.
+- `discord.formatter.admin` — административные представления и публикация рейтинга.
+- `discord.formatter.ranked` — пользовательские представления и сообщения о матчах.
+- `discord.formatter.common` — общий форматтер таблиц.
+
+Пакеты тестов повторяют структуру соответствующих production-пакетов.
+
+JDA направляет события трём специализированным listener’ам:
 
 ```mermaid
 flowchart TB
     JDA[JDA events] --> RL[RankedCommandListener]
-    JDA --> ML[ModalInteractionListener]
     JDA --> CL[MatchConfirmationListener]
     JDA --> AL[AdminCommandListener]
 ```
 
 ### `DiscordConfig`
 
-Это Spring configuration/bootstrap component, а не звено runtime request flow. Он создаёт singleton `JDA`, включает intents `GUILD_MESSAGES` и `DIRECT_MESSAGES`, регистрирует четыре listener’а и ожидает готовности подключения. После подключения глобально обновляет две slash-команды:
+Это Spring configuration/bootstrap component, а не звено runtime request flow. Он создаёт singleton `JDA`, включает intents `GUILD_MESSAGES` и `DIRECT_MESSAGES`, регистрирует три listener’а и ожидает готовности подключения. После подключения глобально обновляет две slash-команды:
 
 - `/ranked` без специальных default permissions;
 - `/admin` с default permission `ADMINISTRATOR`.
@@ -58,11 +68,11 @@ flowchart TB
 
 ### `RankedCommandListener`
 
-Обрабатывает `/ranked`, регистрацию и изменение профиля, кнопки пользовательского меню, выбор соперника, выбор игрока для истории, leaderboard и историю матчей. Пользовательские меню и списки отправляются ephemeral. Listener преобразует Discord User в Discord ID и username, после чего вызывает сервисы.
+Обрабатывает `/ranked`, регистрацию и изменение профиля, кнопки пользовательского меню, выбор соперника, выбор игрока для истории, leaderboard и историю матчей. Пользовательские меню и списки отправляются ephemeral. Listener делегирует работу RankedProfileHandler, RankedStatisticsHandler и RankedMatchReportHandler; обработка исключений централизована.
 
-### `ModalInteractionListener`
+### `RankedMatchReportHandler`
 
-Обрабатывает только динамические формы `modal:report_match:{opponentDiscordId}`. Он парсит счёт, вызывает предварительную бизнес-валидацию и публикует сообщение с кнопками подтверждения и отклонения.
+Получает события от RankedCommandListener, открывает выбор соперника и обрабатывает динамические формы `modal:report_match:{opponentDiscordId}`. Он парсит счёт, вызывает предварительную бизнес-валидацию и публикует сообщение с кнопками подтверждения и отклонения.
 
 ### `MatchConfirmationListener`
 
@@ -70,11 +80,15 @@ flowchart TB
 
 ### `AdminCommandListener`
 
-Обрабатывает `/admin` и все `admin:*` interactions. Для slash-команды, каждой кнопки, modal и user-select повторно проверяются наличие guild/member и permission `ADMINISTRATOR`. Listener зависит от фасада `AdminService`, а не от репозиториев.
+Обрабатывает `/admin` и все `admin:*` interactions. Для slash-команды, каждой кнопки, modal и user-select повторно проверяются наличие guild/member и permission `ADMINISTRATOR`. Listener маршрутизирует события к AdminSeasonHandler, AdminMatchHandler и AdminPlayerHandler. Обработчики зависят от фасада `AdminService`, а не от репозиториев.
 
 ### Formatter layer
 
-`RankedMessageFormatter` и `AdminMessageFormatter` строят embeds и текстовые представления. `DiscordTableFormatter` выравнивает таблицы, очищает ячейки и разбивает длинный вывод по безопасному лимиту сообщения. В этом слое находятся JDA-типы `MessageEmbed`; сервисный слой их не использует.
+`RankedMessageFormatter` и `AdminMessageFormatter` строят embeds и текстовые представления; управление сезонами, матчами и игроками использует отдельные форматтеры. RankedMatchFormatter оформляет подтверждения результатов. `DiscordTableFormatter` выравнивает таблицы, очищает ячейки и разбивает длинный вывод по безопасному лимиту сообщения. В этом слое находятся JDA-типы `MessageEmbed`; сервисный слой их не использует.
+
+### `LeaderboardPublisher`
+
+Отдельный Spring-компонент планирует публикации после запуска и успешных транзакций, повторяет незавершённые публикации по расписанию, редактирует или восстанавливает сообщения рейтинга. Формат рейтинга строит `AdminMessageFormatter`; объявление об активации сезона — `AdminSeasonFormatter`. Сценарий активации из `AdminSeasonHandler` регистрирует канал для отложенного объявления через `AdminService`.
 
 ### `DiscordErrorMessageMapper`
 

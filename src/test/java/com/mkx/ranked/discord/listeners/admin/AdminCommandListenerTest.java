@@ -1,7 +1,10 @@
-package com.mkx.ranked.discord.listeners;
+package com.mkx.ranked.discord.listeners.admin;
 
 import com.mkx.ranked.discord.DiscordErrorMessageMapper;
-import com.mkx.ranked.discord.formatter.AdminMessageFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminMessageFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminSeasonFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminMatchFormatter;
+import com.mkx.ranked.discord.formatter.admin.AdminPlayerFormatter;
 import com.mkx.ranked.service.AdminService;
 import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
@@ -36,11 +39,19 @@ import static org.mockito.Mockito.when;
 
 class AdminCommandListenerTest {
 
+    private AdminCommandListener createListener(AdminService service, AdminMessageFormatter formatter,
+                                                DiscordErrorMessageMapper errorMapper) {
+        return new AdminCommandListener(service, formatter, errorMapper,
+                new AdminSeasonHandler(service, new AdminSeasonFormatter()),
+                new AdminMatchHandler(service, new AdminMatchFormatter()),
+                new AdminPlayerHandler(service, new AdminPlayerFormatter()));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"remove", "restore"})
     void membershipButtonsCannotBeUsedByNonAdministrator(String action) {
         AdminService service = mock(AdminService.class);
-        var listener = new AdminCommandListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
+        var listener = createListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
         var event = mock(ButtonInteractionEvent.class, RETURNS_DEEP_STUBS);
         when(event.getComponentId()).thenReturn("admin:button:player_" + action + "_confirm:1:11");
         when(event.getMember().hasPermission(Permission.ADMINISTRATOR)).thenReturn(false);
@@ -54,7 +65,7 @@ class AdminCommandListenerTest {
     @Test
     void confirmedRemovalUsesBoundSeasonAndClickingAdministrator() {
         AdminService service = mock(AdminService.class);
-        var listener = new AdminCommandListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
+        var listener = createListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
         var event = mock(ButtonInteractionEvent.class, RETURNS_DEEP_STUBS);
         when(event.getComponentId()).thenReturn("admin:button:player_remove_confirm:10:11");
         when(event.getMember().hasPermission(Permission.ADMINISTRATOR)).thenReturn(true);
@@ -71,7 +82,7 @@ class AdminCommandListenerTest {
     void selectingPlayerOnlyPreviewsRemovalWithSeasonBoundConfirmation() {
         AdminService service = mock(AdminService.class);
         var formatter = new AdminMessageFormatter();
-        var listener = new AdminCommandListener(service, formatter, new DiscordErrorMessageMapper());
+        var listener = createListener(service, formatter, new DiscordErrorMessageMapper());
         var event = mock(EntitySelectInteractionEvent.class, RETURNS_DEEP_STUBS);
         when(event.getComponentId()).thenReturn("admin:select:player_remove:10");
         when(event.getMember().hasPermission(Permission.ADMINISTRATOR)).thenReturn(true);
@@ -85,7 +96,7 @@ class AdminCommandListenerTest {
         listener.onEntitySelectInteraction(event);
 
         ArgumentCaptor<ActionRow> row = ArgumentCaptor.forClass(ActionRow.class);
-        verify(event.replyEmbeds(formatter.playerRemovalConfirmation(player))).setComponents(row.capture());
+        verify(event.replyEmbeds(new AdminPlayerFormatter().playerRemovalConfirmation(player))).setComponents(row.capture());
         assertEquals(List.of("admin:button:player_remove_confirm:10:11", "admin:button:player_remove_cancel"),
                 row.getValue().getComponents().stream()
                         .map(component -> ((Button) component).getCustomId()).toList());
@@ -96,7 +107,7 @@ class AdminCommandListenerTest {
     @ValueSource(strings = {"remove", "restore"})
     void cancellingMembershipChangeDoesNotCallService(String action) {
         AdminService service = mock(AdminService.class);
-        var listener = new AdminCommandListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
+        var listener = createListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
         var event = mock(ButtonInteractionEvent.class, RETURNS_DEEP_STUBS);
         when(event.getComponentId()).thenReturn("admin:button:player_" + action + "_cancel");
         when(event.getMember().hasPermission(Permission.ADMINISTRATOR)).thenReturn(true);
@@ -111,7 +122,7 @@ class AdminCommandListenerTest {
     @Test
     void confirmedRestorationUsesBoundSeasonAndClearsButtons() {
         AdminService service = mock(AdminService.class);
-        var listener = new AdminCommandListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
+        var listener = createListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
         var event = mock(ButtonInteractionEvent.class, RETURNS_DEEP_STUBS);
         when(event.getComponentId()).thenReturn("admin:button:player_restore_confirm:10:11");
         when(event.getMember().hasPermission(Permission.ADMINISTRATOR)).thenReturn(true);
@@ -128,7 +139,7 @@ class AdminCommandListenerTest {
     void restorationSelectRequiresConfirmationAndRejectsChangedSeason(long currentSeasonId) {
         AdminService service = mock(AdminService.class);
         var formatter = new AdminMessageFormatter();
-        var listener = new AdminCommandListener(service, formatter, new DiscordErrorMessageMapper());
+        var listener = createListener(service, formatter, new DiscordErrorMessageMapper());
         var event = mock(EntitySelectInteractionEvent.class, RETURNS_DEEP_STUBS);
         when(event.getComponentId()).thenReturn("admin:select:player_restore:10");
         when(event.getMember().hasPermission(Permission.ADMINISTRATOR)).thenReturn(true);
@@ -144,10 +155,10 @@ class AdminCommandListenerTest {
 
         if (currentSeasonId == 10L) {
             ArgumentCaptor<ActionRow> row = ArgumentCaptor.forClass(ActionRow.class);
-            verify(event.replyEmbeds(formatter.playerRestorationConfirmation(player))).setComponents(row.capture());
+            verify(event.replyEmbeds(new AdminPlayerFormatter().playerRestorationConfirmation(player))).setComponents(row.capture());
             assertEquals(List.of("admin:button:player_restore_confirm:10:11", "admin:button:player_restore_cancel"),
                     row.getValue().getComponents().stream().map(component -> ((Button) component).getCustomId()).toList());
-            assertTrue(formatter.playerRestorationConfirmation(player).getDescription().contains("1250"));
+            assertTrue(new AdminPlayerFormatter().playerRestorationConfirmation(player).getDescription().contains("1250"));
         } else {
             verify(event).reply("Сезон изменился. Откройте восстановление игрока заново через `/admin`.");
         }
@@ -157,7 +168,7 @@ class AdminCommandListenerTest {
     @Test
     void activationQueuesTheAnnouncementForTheChannelWhereTheAdminActivatedTheSeason() {
         AdminService service = mock(AdminService.class);
-        var listener = new AdminCommandListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
+        var listener = createListener(service, new AdminMessageFormatter(), new DiscordErrorMessageMapper());
         var event = mock(ModalInteractionEvent.class, RETURNS_DEEP_STUBS);
         when(event.getModalId()).thenReturn("admin:modal:season_activate");
         when(event.getMember().hasPermission(Permission.ADMINISTRATOR)).thenReturn(true);
@@ -174,7 +185,7 @@ class AdminCommandListenerTest {
     @Test
     void nonAdministratorCannotReachAnyAdminUseCase() {
         AdminService adminService = mock(AdminService.class);
-        AdminCommandListener listener = new AdminCommandListener(
+        AdminCommandListener listener = createListener(
                 adminService,
                 mock(AdminMessageFormatter.class),
                 mock(DiscordErrorMessageMapper.class)
