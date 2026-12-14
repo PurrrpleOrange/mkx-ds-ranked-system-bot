@@ -233,7 +233,7 @@ public class LeaderboardPublisher {
     }
 
     private String marker(long seasonId, int index) {
-        String season = "\n\n-# MKX Ranked · ID сезона " + seasonId;
+        String season = "\n\n-# MKX Ranked";
         return index == 0 ? season : season + " · Часть " + (index + 1);
     }
 
