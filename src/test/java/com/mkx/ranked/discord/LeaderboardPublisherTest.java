@@ -14,6 +14,7 @@ import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.SelfUser;
+import net.dv8tion.jda.api.entities.channel.concrete.NewsChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
@@ -63,7 +64,7 @@ class LeaderboardPublisherTest {
 
     @BeforeEach
     void setUp() {
-        when(jda.getTextChannelById(123L)).thenReturn(channel);
+        when(jda.getChannelById(GuildMessageChannel.class, 123L)).thenReturn(channel);
     }
 
     @Test
@@ -170,6 +171,49 @@ class LeaderboardPublisherTest {
         verify(publications).beginSend(eq(1L), eq(0), eq(0L), anyString());
         verify(publications).finishSend(1L, 0, 456L);
         verify(publications).markPublished(pending);
+    }
+
+    @Test
+    void retriesAnUnavailableChannelThenCreatesAndEditsAnAnnouncementChannelLeaderboard() {
+        var initial = new PendingPublication(1L, null, 1, null, null);
+        var update = new PendingPublication(1L, 123L, 2, null, null);
+        when(publications.findPending(true)).thenReturn(List.of(initial), List.of(initial), List.of(update));
+        NewsChannel news = mock(NewsChannel.class);
+        when(jda.getChannelById(GuildMessageChannel.class, 123L)).thenReturn(null, news, news);
+        when(leaderboardService.getSeasonLeaderboard(1L)).thenReturn(
+                standings(SeasonStatus.ACTIVE, List.of()),
+                standings(SeasonStatus.ACTIVE, List.of(entry(1)))
+        );
+        MessageCreateAction send = mock(MessageCreateAction.class);
+        Message sent = mock(Message.class);
+        when(news.sendMessage(any(MessageCreateData.class))).thenReturn(send);
+        when(send.setNonce(anyString())).thenReturn(send);
+        when(send.complete()).thenReturn(sent);
+        when(sent.getIdLong()).thenReturn(456L);
+        when(news.editMessageById(eq(456L), any(MessageEditData.class)))
+                .thenReturn(mock(MessageEditAction.class));
+
+        publisher.publishPending();
+
+        verify(publications, never()).setChannel(anyLong(), anyLong());
+        verify(publications, never()).markPublished(initial);
+        verifyNoInteractions(leaderboardService, news);
+
+        publisher.publishPending();
+
+        verify(news).sendMessage(any(MessageCreateData.class));
+        verify(publications).setChannel(1L, 123L);
+        verify(publications).finishSend(1L, 0, 456L);
+        verify(publications).markPublished(initial);
+
+        when(publications.findParts(1L)).thenReturn(List.of(new PublicationPart(0, 456L, 0, null)));
+        publisher.publishPending();
+
+        var edit = ArgumentCaptor.forClass(MessageEditData.class);
+        verify(news).editMessageById(eq(456L), edit.capture());
+        assertTrue(edit.getValue().getContent().contains("1. Player 1 - 1000 (1 игра)"));
+        verify(news, times(1)).sendMessage(any(MessageCreateData.class));
+        verify(publications).markPublished(update);
     }
 
     @Test
